@@ -3,6 +3,7 @@ import type { Locale, Messages } from './types.ts';
 export const MESSAGES: Record<Locale, Messages> = {
   ko: {
     'app.docTitle': '당첨각 — 로또 6/45 번호 생성기',
+    'app.docDesc': '조건을 걸고 재현 번호로 다시 뽑는 무료 로또 6/45 번호 생성기 · 오프라인 지원',
     'app.title': '당첨각',
     'app.subtitle': '로또 6/45 번호 생성기',
     'app.logoAlt': '당첨각 로고',
@@ -139,6 +140,12 @@ export const MESSAGES: Record<Locale, Messages> = {
     'freq.expandAll': '45개 전체 보기',
     'freq.footnote': '지난 회차의 기록일 뿐이에요. 로또는 매 회차가 서로 독립이라, 예전에 많이 나온 번호가 다음에 더 나올 이유는 없습니다.',
 
+    'drum.mixing': '45개 공 추첨 중…',
+    'drum.tapToSkip': '눌러서 바로 보기',
+    'drum.drawingAria': '45개 공을 섞어 추첨 중입니다. 누르면 결과를 바로 봅니다.',
+    'drum.idleAria': '1번부터 45번까지 공이 들어 있는 추첨 드럼',
+    'drum.staticAria': '1번부터 45번까지 공 45개가 정돈된 추첨 드럼',
+
     'ball.aria': '{n}번',
 
     'error.title': '화면을 불러오지 못했어요',
@@ -162,6 +169,7 @@ export const MESSAGES: Record<Locale, Messages> = {
 
   en: {
     'app.docTitle': 'Dangcheomgak — Lotto 6/45 Number Generator',
+    'app.docDesc': 'Free offline-ready Lotto 6/45 number generator with custom filters and replay codes.',
     'app.title': 'Dangcheomgak',
     'app.subtitle': 'Lotto 6/45 Generator',
     'app.logoAlt': 'Dangcheomgak logo',
@@ -298,6 +306,12 @@ export const MESSAGES: Record<Locale, Messages> = {
     'freq.expandAll': 'Show all 45',
     'freq.footnote': 'Past records only. Each draw is independent, so frequent numbers are no more likely to appear next.',
 
+    'drum.mixing': 'Mixing 45 balls…',
+    'drum.tapToSkip': 'Tap to reveal',
+    'drum.drawingAria': 'Mixing 45 balls for your draw. Tap to show results immediately.',
+    'drum.idleAria': 'Lottery drum containing balls numbered 1 through 45',
+    'drum.staticAria': 'Static lottery drum displaying balls numbered 1 through 45',
+
     'ball.aria': 'Number {n}',
 
     'error.title': 'Something went wrong',
@@ -320,8 +334,9 @@ export const MESSAGES: Record<Locale, Messages> = {
   },
 
   ja: {
-    'app.docTitle': '당첨각 — ロト6/45 番号ジェネレーター',
-    'app.title': '당첨각',
+    'app.docTitle': '当選角 — ロト6/45 番号ジェネレーター',
+    'app.docDesc': '条件設定と再現番号に対応したオフライン無料のロト6/45番号生成ツール。',
+    'app.title': '当選角',
     'app.subtitle': 'ロト6/45 番号ジェネレーター',
     'app.logoAlt': 'ロゴ',
     'app.backToHome': 'スタート画面へ戻る',
@@ -457,6 +472,12 @@ export const MESSAGES: Record<Locale, Messages> = {
     'freq.expandAll': '全45個を表示',
     'freq.footnote': '過去の記録であり予測ではありません。各回は独立しています。',
 
+    'drum.mixing': '45個のボールを抽選中…',
+    'drum.tapToSkip': 'タップして結果を見る',
+    'drum.drawingAria': '45個のボールを混ぜて抽選中です。タップするとすぐ結果を表示します。',
+    'drum.idleAria': '1番から45番までのボールが入った抽選ドラム',
+    'drum.staticAria': '1番から45番までのボールが整列した抽選ドラム',
+
     'ball.aria': '{n}番',
 
     'error.title': '画面を読み込めませんでした',
@@ -464,7 +485,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     'error.retry': '再試行',
     'error.reload': '再読み込み',
 
-    'share.header': '당첨각 — ロト6/45 番号',
+    'share.header': '当選角 — ロト6/45 番号',
     'share.reproCode': '再現番号 {seed}',
     'share.disclaimer': 'この番号は当選を保証しません。',
     'failure.FILTER_TOO_STRICT': '条件が厳しすぎます。合計範囲を広げるか除外番号を減らしてください。',
@@ -479,8 +500,9 @@ export const MESSAGES: Record<Locale, Messages> = {
   },
 
   zh: {
-    'app.docTitle': '당첨각 — 乐透 6/45 号码生成器',
-    'app.title': '당첨각',
+    'app.docTitle': '中奖阁 — 乐透 6/45 号码生成器',
+    'app.docDesc': '支持条件筛选、复现编号与离线使用的免费乐透 6/45 号码生成工具。',
+    'app.title': '中奖阁',
     'app.subtitle': '乐透 6/45 号码生成器',
     'app.logoAlt': '标志',
     'app.backToHome': '返回首页',
@@ -616,6 +638,12 @@ export const MESSAGES: Record<Locale, Messages> = {
     'freq.expandAll': '查看全部 45 个',
     'freq.footnote': '仅作历史统计，不代表预测。每期开奖相互独立。',
 
+    'drum.mixing': '45个彩球摇号中…',
+    'drum.tapToSkip': '点击立即查看',
+    'drum.drawingAria': '正在摇动45个彩球开奖，点击可立即查看结果。',
+    'drum.idleAria': '装有1至45号彩球的摇奖鼓',
+    'drum.staticAria': '静态排列1至45号彩球的摇奖鼓',
+
     'ball.aria': '{n}号',
 
     'error.title': '页面加载失败',
@@ -623,7 +651,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     'error.retry': '重试',
     'error.reload': '刷新',
 
-    'share.header': '당첨각 — 乐透 6/45 号码',
+    'share.header': '中奖阁 — 乐透 6/45 号码',
     'share.reproCode': '复现编号 {seed}',
     'share.disclaimer': '这些号码不保证中奖。',
     'failure.FILTER_TOO_STRICT': '条件过严，请放宽和值范围或减少排除号码。',

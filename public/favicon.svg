@@ -1,27 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
   <style>
-    .bg { fill: #101318; }
-    .ring { stroke: #6a5ce8; }
-    .ball-top { stop-color: #ffe066; }
-    .ball-mid { stop-color: #fbc400; }
-    .ball-bot { stop-color: #c99200; }
-    .mark { fill: #101318; }
+    .bg-a { stop-color: #1c2230; }
+    .bg-b { stop-color: #0e121a; }
+    .ring-a { stop-color: #8c7bff; }
+    .ring-b { stop-color: #4f46e5; }
+    .aura { stop-color: #fbc400; stop-opacity: 0.28; }
+    .ball-0 { stop-color: #fff3b0; }
+    .ball-1 { stop-color: #ffd54a; }
+    .ball-2 { stop-color: #f4b400; }
+    .ball-3 { stop-color: #b87400; }
+    .rim { stroke: #ffe999; stroke-opacity: 0.55; }
+    .mark { fill: #12161f; }
+    .shadow { fill: #000000; fill-opacity: 0.38; }
     @media (prefers-color-scheme: light) {
-      .bg { fill: #ffffff; }
-      .ring { stroke: #5b4ce0; }
-      .mark { fill: #1c1f26; }
+      .bg-a { stop-color: #ffffff; }
+      .bg-b { stop-color: #eef1f8; }
+      .ring-a { stop-color: #6f62f2; }
+      .ring-b { stop-color: #4338ca; }
+      .aura { stop-color: #f5b400; stop-opacity: 0.22; }
+      .mark { fill: #1a2030; }
+      .shadow { fill: #5f4500; fill-opacity: 0.22; }
     }
   </style>
   <defs>
-    <radialGradient id="ballGrad" cx="35%" cy="30%" r="70%">
-      <stop offset="0%" class="ball-top" />
-      <stop offset="55%" class="ball-mid" />
-      <stop offset="100%" class="ball-bot" />
+    <linearGradient id="favBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" class="bg-a" />
+      <stop offset="100%" class="bg-b" />
+    </linearGradient>
+    <linearGradient id="favRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" class="ring-a" stop-opacity="0.7" />
+      <stop offset="100%" class="ring-b" stop-opacity="0.3" />
+    </linearGradient>
+    <radialGradient id="favAura" cx="50%" cy="54%" r="48%">
+      <stop offset="0%" class="aura" />
+      <stop offset="100%" stop-color="#fbc400" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="favBall" cx="34%" cy="28%" r="72%" fx="30%" fy="24%">
+      <stop offset="0%" class="ball-0" />
+      <stop offset="28%" class="ball-1" />
+      <stop offset="68%" class="ball-2" />
+      <stop offset="100%" class="ball-3" />
+    </radialGradient>
+    <radialGradient id="favBounce" cx="62%" cy="82%" r="45%">
+      <stop offset="0%" stop-color="#fff0a6" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#fff0a6" stop-opacity="0" />
     </radialGradient>
   </defs>
-  <rect class="bg" width="64" height="64" rx="16" />
-  <rect class="ring" x="2" y="2" width="60" height="60" rx="14" fill="none" stroke-width="2" stroke-opacity="0.35" />
-  <circle cx="32" cy="32" r="20" fill="url(#ballGrad)" />
-  <ellipse cx="26" cy="22" rx="7" ry="4" fill="#ffffff" fill-opacity="0.45" transform="rotate(-24 26 22)" />
-  <path class="mark" d="M23 26h18v4h-7v3h5v3h-5v8h-4v-8h-5v-3h5v-3h-7v-4Z" />
+  <rect width="64" height="64" rx="16" fill="url(#favBg)" />
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="url(#favRing)" stroke-width="1.8" />
+  <rect x="4" y="4" width="56" height="56" rx="12" stroke="#ffffff" stroke-opacity="0.12" stroke-width="0.9" />
+  <circle cx="32" cy="34" r="24" fill="url(#favAura)" />
+  <ellipse cx="32" cy="51.5" rx="13.5" ry="3.4" class="shadow" />
+  <circle cx="32" cy="31.5" r="19.5" fill="url(#favBall)" />
+  <circle cx="32" cy="31.5" r="19.5" fill="url(#favBounce)" />
+  <circle cx="32" cy="31.5" r="18.9" class="rim" stroke-width="1.1" />
+  <ellipse cx="25.5" cy="21" rx="7.2" ry="3.8" fill="#ffffff" fill-opacity="0.58" transform="rotate(-26 25.5 21)" />
+  <circle cx="21.5" cy="26.5" r="2" fill="#ffffff" fill-opacity="0.42" />
+  <path class="mark" d="M23.5 25.5h17v3.8h-6.6v2.8h4.8v2.8h-4.8v7.6h-3.8v-7.6h-4.8v-2.8h4.8v-2.8h-6.6v-3.8Z" />
 </svg>
