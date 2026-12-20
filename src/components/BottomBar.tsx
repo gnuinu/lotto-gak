@@ -4,7 +4,8 @@ import { useI18n } from '../i18n/index.ts';
 import { useLottoStore } from '../store/useLottoStore.ts';
 
 export function BottomBar() {
-  const draw = useLottoStore((s) => s.draw);
+  const startDraw = useLottoStore((s) => s.startDraw);
+  const isDrawing = useLottoStore((s) => s.isDrawing);
   const gameCount = useLottoStore((s) => s.options.gameCount);
   const t = useI18n((s) => s.t);
   const barRef = useRef<HTMLDivElement>(null);
@@ -30,8 +31,8 @@ export function BottomBar() {
   return (
     <div className="bottom-bar" ref={barRef}>
       <div className="bottom-bar__inner">
-        <button type="button" className="btn--primary" onClick={draw}>
-          {t('bottom.drawButton', { count: gameCount })}
+        <button type="button" className="btn--primary" onClick={startDraw}>
+          {isDrawing ? t('drum.tapToSkip') : t('bottom.drawButton', { count: gameCount })}
         </button>
         <p className="disclaimer">{t('bottom.disclaimer')}</p>
       </div>

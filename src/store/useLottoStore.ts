@@ -23,39 +23,29 @@ import {
   makeEntryId,
   saveHistory,
 } from '../lib/storage.ts';
+import { useMotion } from './useMotion.ts';
 
 export type TabId = 'draw' | 'filter' | 'history' | 'win';
-
-/**
- * 당첨 번호 데이터 상태.
- * unavailable = 파일이 아직 배포되지 않았거나 비어 있음. 이때도 추첨은 정상 동작한다.
- */
 export type DrawsStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
-
-/** 번호 그리드에서 한 번호가 가질 수 있는 상태. */
 export type BallState = 'none' | 'include' | 'exclude';
+
+const DRAW_REVEAL_MS = 1350;
+let drawTimer: number | null = null;
 
 interface LottoState {
   tab: TabId;
   options: DrawOptions;
   result: DrawResult | null;
-  /** 마지막 추첨 실패 사유. 성공하면 null 로 지워진다. */
   failure: DrawFailureReason | null;
-  /** 안내 문구(고정수 5개 초과 등). 도메인 실패와 구분한다. */
   notice: string | null;
   history: HistoryEntry[];
+  /** 45개 공 물리 드럼 고속 추첨 연출 진행 여부 */
+  isDrawing: boolean;
+  pendingSeed: number | null;
 
-  /** 실제 회차 당첨 번호 (Phase 2). 정적 파일에서 한 번만 읽는다. */
   draws: OfficialDraw[];
   drawsStatus: DrawsStatus;
-  /** 당첨 탭에서 보고 있는 회차. */
   selectedRound: number | null;
-  /**
-   * 당첨 탭에서 직접 입력한 대조용 번호. 최대 6개.
-   *
-   * 일부러 localStorage 에 저장하지 않는다 — 저장 키는 이력 하나만 쓴다는 규칙을
-   * 지키려는 것이고, 이건 "지금 이 회차와 견줘 보는" 임시 입력이다.
-   */
   manualNumbers: Ball[];
 
   setTab: (tab: TabId) => void;
@@ -68,6 +58,8 @@ interface LottoState {
   resetFilters: () => void;
 
   draw: () => void;
+  startDraw: () => void;
+  finishDraw: () => void;
   drawWithSeed: (seed: number) => void;
   dismissNotice: () => void;
 
@@ -82,10 +74,6 @@ interface LottoState {
   setManualNumbers: (numbers: Ball[]) => void;
 }
 
-/**
- * 두 옵션이 추첨 결과에 같은 영향을 주는지 비교한다.
- * 도메인에서 정규화된 옵션끼리만 비교하므로 순서 차이는 이미 사라진 상태다.
- */
 function sameOptions(a: DrawOptions, b: DrawOptions): boolean {
   return (
     a.gameCount === b.gameCount &&
@@ -103,6 +91,13 @@ function ballStateOf(options: DrawOptions, ball: Ball): BallState {
   return 'none';
 }
 
+function clearDrawTimer(): void {
+  if (drawTimer !== null && typeof window !== 'undefined') {
+    window.clearTimeout(drawTimer);
+    drawTimer = null;
+  }
+}
+
 export const useLottoStore = create<LottoState>()((set, get) => ({
   tab: 'draw',
   options: defaultOptions(),
@@ -110,6 +105,8 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
   failure: null,
   notice: null,
   history: loadHistory(),
+  isDrawing: false,
+  pendingSeed: null,
 
   draws: [],
   drawsStatus: 'idle',
@@ -123,10 +120,6 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
       options: { ...state.options, gameCount: count },
     })),
 
-  /**
-   * 지정 없음 → 고정수 → 제외수 → 지정 없음 순으로 순환한다.
-   * 고정수가 이미 5개면 고정수 단계를 건너뛰고 제외수로 간다.
-   */
   cycleBall: (ball) =>
     set((state) => {
       const { options } = state;
@@ -192,7 +185,42 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
       notice: null,
     })),
 
-  draw: () => get().drawWithSeed(randomSeed()),
+  draw: () => {
+    clearDrawTimer();
+    set({ isDrawing: false, pendingSeed: null });
+    get().drawWithSeed(randomSeed());
+  },
+
+  startDraw: () => {
+    // 애니메이션이 꺼져 있거나 SSR 환경이면 즉시 결과를 보여준다.
+    if (!useMotion.getState().enabled || typeof window === 'undefined') {
+      get().draw();
+      return;
+    }
+
+    // 이미 추첨 연출 중이면 한 번 더 탭했을 때 즉시 결과로 건너뛴다.
+    if (get().isDrawing) {
+      get().finishDraw();
+      return;
+    }
+
+    clearDrawTimer();
+    const seed = randomSeed();
+    set({ tab: 'draw', isDrawing: true, pendingSeed: seed, failure: null });
+
+    drawTimer = window.setTimeout(() => {
+      get().finishDraw();
+    }, DRAW_REVEAL_MS);
+  },
+
+  finishDraw: () => {
+    clearDrawTimer();
+    const seed = get().pendingSeed;
+    set({ isDrawing: false, pendingSeed: null });
+    if (seed !== null) {
+      get().drawWithSeed(seed);
+    }
+  },
 
   drawWithSeed: (seed) => {
     const { options, history } = get();
@@ -226,14 +254,18 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
 
   dismissNotice: () => set({ notice: null }),
 
-  restore: (entry) =>
+  restore: (entry) => {
+    clearDrawTimer();
     set({
       result: entry.result,
       options: { ...defaultOptions(), ...entry.result.options },
       failure: null,
       notice: null,
+      isDrawing: false,
+      pendingSeed: null,
       tab: 'draw',
-    }),
+    });
+  },
 
   removeHistoryEntry: (id) => {
     set((state) => ({ history: state.history.filter((e) => e.id !== id) }));
