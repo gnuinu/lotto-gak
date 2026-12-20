@@ -17,6 +17,7 @@ import {
 import { useI18n } from '../i18n/index.ts';
 import { loadOfficialDraws } from '../lib/draws.ts';
 import { randomSeed } from '../lib/seed.ts';
+import { playDrawReveal, playDrawStart } from '../lib/sfx.ts';
 import {
   HISTORY_LIMIT,
   loadHistory,
@@ -206,6 +207,7 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
 
     clearDrawTimer();
     const seed = randomSeed();
+    playDrawStart();
     set({ tab: 'draw', isDrawing: true, pendingSeed: seed, failure: null });
 
     drawTimer = window.setTimeout(() => {
@@ -250,6 +252,7 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
       history: isRepeat ? history : [entry, ...history].slice(0, HISTORY_LIMIT),
     });
     saveHistory(get().history);
+    playDrawReveal();
   },
 
   dismissNotice: () => set({ notice: null }),

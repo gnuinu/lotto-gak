@@ -14,6 +14,8 @@ export const MESSAGES: Record<Locale, Messages> = {
     'controls.themeToDark': '다크 모드로 전환',
     'controls.motionOn': '애니메이션 켜짐 (끄기)',
     'controls.motionOff': '애니메이션 꺼짐 (켜기)',
+    'controls.soundOn': '효과음·진동 켜짐 (끄기)',
+    'controls.soundOff': '효과음·진동 꺼짐 (켜기)',
     'controls.languageLabel': '언어 선택',
 
     'landing.badge': '오프라인 지원 · 무료 번호 도구',
@@ -182,6 +184,8 @@ export const MESSAGES: Record<Locale, Messages> = {
     'controls.themeToDark': 'Switch to dark mode',
     'controls.motionOn': 'Animation on (turn off)',
     'controls.motionOff': 'Animation off (turn on)',
+    'controls.soundOn': 'Sound & haptics on (turn off)',
+    'controls.soundOff': 'Sound & haptics off (turn on)',
     'controls.languageLabel': 'Select language',
 
     'landing.badge': 'Offline PWA · Free Number Tool',
@@ -350,6 +354,8 @@ export const MESSAGES: Record<Locale, Messages> = {
     'controls.themeToDark': 'ダークモードに切替',
     'controls.motionOn': 'アニメーション ON (OFFにする)',
     'controls.motionOff': 'アニメーション OFF (ONにする)',
+    'controls.soundOn': '効果音・振動 ON (OFFにする)',
+    'controls.soundOff': '効果音・振動 OFF (ONにする)',
     'controls.languageLabel': '言語を選択',
 
     'landing.badge': 'オフライン対応 · 無料ツール',
@@ -518,6 +524,8 @@ export const MESSAGES: Record<Locale, Messages> = {
     'controls.themeToDark': '切换为深色模式',
     'controls.motionOn': '动画已开启（点击关闭）',
     'controls.motionOff': '动画已关闭（点击开启）',
+    'controls.soundOn': '音效与震动已开启（点击关闭）',
+    'controls.soundOff': '音效与震动已关闭（点击开启）',
     'controls.languageLabel': '选择语言',
 
     'landing.badge': '支持离线 · 免费选号工具',

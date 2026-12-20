@@ -17,6 +17,7 @@ import {
   stepDrumPhysics,
   type DrumBall,
 } from '../lib/drumPhysics.ts';
+import { playBallBump, playDrawTick } from '../lib/sfx.ts';
 import { useMotion } from '../store/useMotion.ts';
 import { useTheme } from '../store/useTheme.ts';
 
@@ -346,6 +347,22 @@ export function DrawDrum({
           : SETTLE_DRUM_CONFIG;
 
       stepDrumPhysics(ballsRef.current, dt, activeConfig, elapsed, grabbedId);
+      if (drawing) {
+        playDrawTick(now);
+      } else if (interactive && grabbedId === null && !inIntroMix) {
+        const wallEdge = activeConfig.radius - DEFAULT_BALL_RADIUS - 1.5;
+        let maxHitSpeed = 0;
+        for (const b of ballsRef.current) {
+          const dist = Math.hypot(b.x, b.y);
+          if (dist >= wallEdge) {
+            const speed = Math.hypot(b.vx, b.vy);
+            if (speed > maxHitSpeed) maxHitSpeed = speed;
+          }
+        }
+        if (maxHitSpeed > 130) {
+          playBallBump((maxHitSpeed - 130) / 520, now);
+        }
+      }
       renderDrumScene(
         ctx,
         ballsRef.current,
@@ -423,7 +440,7 @@ export function DrawDrum({
       wakeRef.current = null;
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [motionEnabled, resolvedTheme, drawing, highlightNumbers, introMixMs]);
+  }, [motionEnabled, resolvedTheme, drawing, highlightNumbers, introMixMs, interactive]);
 
   const toDrumCoords = (clientX: number, clientY: number): { x: number; y: number } | null => {
     const canvas = canvasRef.current;

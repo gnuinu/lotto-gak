@@ -1,0 +1,81 @@
+/* ── Phase 9: Final UX, Accessibility & Mobile Polish ────────────────────── */
+
+/* 키보드 포커스 가시성 강화 (다크/라이트 공통) */
+.icon-toggle:focus-visible,
+.lang-switch__btn:focus-visible,
+.tabs__item:focus-visible,
+.btn:focus-visible,
+.btn--primary:focus-visible,
+.btn-mini:focus-visible,
+.count-row__item:focus-visible,
+.round-nav__btn:focus-visible,
+.chip:focus-visible,
+.app__brand--button:focus-visible,
+.drum-machine--drawing:focus-visible {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: 2px;
+}
+
+.icon-toggle[aria-pressed='false'] {
+  color: var(--text-3);
+}
+
+[data-theme='light'] .icon-toggle[aria-pressed='false'] {
+  color: #6b7385;
+  border-color: #d6dce8;
+}
+
+/* 빈 상태 가독성·여백 다듬기 */
+.empty {
+  padding: 26px 18px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--line);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  line-height: 1.6;
+}
+
+/* 모바일 좁은 화면 컨트롤·헤더·히스토리 줄바꿈 여유 확보 */
+.controls-bar {
+  gap: 5px;
+}
+
+.controls-bar .icon-toggle {
+  width: 28px;
+  height: 28px;
+}
+
+.history-item__head {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.history-item__actions {
+  flex-wrap: wrap;
+}
+
+.round-nav__foot {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 390px) {
+  .landing__header,
+  .app__header {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .lang-switch__btn {
+    padding: 3px 5px;
+    font-size: 9.5px;
+  }
+
+  .controls-bar {
+    gap: 4px;
+  }
+
+  .controls-bar .icon-toggle {
+    width: 26px;
+    height: 26px;
+  }
+}

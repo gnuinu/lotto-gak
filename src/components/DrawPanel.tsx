@@ -8,6 +8,7 @@ import {
 import { useI18n } from '../i18n/index.ts';
 import { buildSeedShareUrl, parseSeedShareHash } from '../lib/export.ts';
 import { failureMessage, formatResultText } from '../lib/format.ts';
+import { playCopyFeedback } from '../lib/sfx.ts';
 import { copyToClipboard, shareOrCopy } from '../lib/share.ts';
 import { useLottoStore } from '../store/useLottoStore.ts';
 import { DrawDrum } from './DrawDrum.tsx';
@@ -53,6 +54,7 @@ export function DrawPanel() {
   const handleShare = async () => {
     if (!result) return;
     const outcome = await shareOrCopy(formatResultText(result, locale));
+    if (outcome !== 'failed') playCopyFeedback();
     setShareStatus(outcome);
     window.setTimeout(() => setShareStatus(null), 2000);
   };
@@ -61,6 +63,7 @@ export function DrawPanel() {
     if (!result) return;
     const url = buildSeedShareUrl(result.seed, result.options);
     const outcome = await copyToClipboard(url);
+    if (outcome === 'copied') playCopyFeedback();
     setLinkStatus(outcome === 'copied' ? 'copied' : 'failed');
     window.setTimeout(() => setLinkStatus(null), 2000);
   };
