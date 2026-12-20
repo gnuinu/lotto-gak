@@ -4,13 +4,6 @@ import type { DrawFailureReason, DrawResult } from '../domain/index.ts';
 import { defaultOptions } from '../domain/index.ts';
 import { failureMessage, formatDateTime, formatResultText } from './format.ts';
 
-/**
- * 모든 실패 사유를 여기 적어 둔다.
- *
- * `Record<DrawFailureReason, true>` 라서 도메인에 새 사유를 추가하면 **타입 검사가
- * 깨진다.** failureMessage 에는 default 절이 있어서 문구를 빠뜨려도 런타임에는
- * 조용히 넘어가는데, 그 구멍을 여기서 막는다.
- */
 const ALL_REASONS = {
   INVALID_GAME_COUNT: true,
   INVALID_BALL: true,
@@ -34,7 +27,7 @@ describe('failureMessage', () => {
   });
 
   it('문구가 서로 겹치지 않는다', () => {
-    const messages = reasons.map(failureMessage);
+    const messages = reasons.map((r) => failureMessage(r));
     expect(new Set(messages).size).toBe(messages.length);
   });
 
@@ -45,7 +38,6 @@ describe('failureMessage', () => {
 
 describe('formatDateTime', () => {
   it('두 자리로 채워 표시한다', () => {
-    // 로컬 시간 기준이므로 Date 로 만들어 기대값도 같은 기준으로 맞춘다.
     const d = new Date(2026, 7, 9, 4, 5);
     expect(formatDateTime(d.getTime())).toBe('2026. 08. 09. 04:05');
   });
@@ -68,8 +60,9 @@ describe('formatResultText', () => {
     expect(lines[2]).toBe('B  07  08  09  40  44  45');
   });
 
-  it('시드를 담아 상대도 재현할 수 있게 한다', () => {
-    expect(formatResultText(result)).toContain('시드 12345');
+  it('재현 번호를 담아 상대도 재현할 수 있게 한다', () => {
+    expect(formatResultText(result)).toContain('재현 번호 12345');
+    expect(formatResultText(result, 'en')).toContain('Code 12345');
   });
 
   it('당첨을 보장하지 않는다는 고지를 항상 붙인다', () => {

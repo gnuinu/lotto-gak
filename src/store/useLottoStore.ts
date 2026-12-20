@@ -14,6 +14,7 @@ import {
   type HistoryEntry,
   type OfficialDraw,
 } from '../domain/index.ts';
+import { useI18n } from '../i18n/index.ts';
 import { loadOfficialDraws } from '../lib/draws.ts';
 import { randomSeed } from '../lib/seed.ts';
 import {
@@ -155,7 +156,7 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
       if (options.include.length >= MAX_INCLUDE) {
         return {
           options: { ...options, exclude: [...options.exclude, ball] },
-          notice: `고정수는 ${MAX_INCLUDE}개까지예요. ${ball}번은 제외수로 넣었어요.`,
+          notice: useI18n.getState().t('notice.maxInclude', { max: MAX_INCLUDE, ball }),
         };
       }
 
@@ -197,14 +198,11 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
     const { options, history } = get();
     const outcome = drawGames(seed, options);
 
-    // 어느 탭에서 뽑았든 결과(또는 실패 안내)가 있는 화면으로 데려간다.
-    // 조건 탭에서 추첨하면 아무 일도 안 일어난 것처럼 보이던 문제를 막는다.
     if (!outcome.ok) {
       set({ failure: outcome.reason, result: null, tab: 'draw' });
       return;
     }
 
-    // 시드로 재현했을 때 같은 결과가 이력에 겹겹이 쌓이지 않게 막는다.
     const previous = history[0];
     const isRepeat =
       previous !== undefined &&
@@ -220,7 +218,6 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
       result: outcome.result,
       failure: null,
       tab: 'draw',
-      // 옵션도 정규화된 형태로 되돌려 UI 표시와 저장된 결과를 일치시킨다.
       options: outcome.result.options,
       history: isRepeat ? history : [entry, ...history].slice(0, HISTORY_LIMIT),
     });
@@ -229,11 +226,9 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
 
   dismissNotice: () => set({ notice: null }),
 
-  /** 이력의 한 건을 현재 결과로 되돌린다. 옵션까지 함께 복원한다. */
   restore: (entry) =>
     set({
       result: entry.result,
-      // 예전 스키마로 저장된 이력이 있어도 빠진 필드는 기본값으로 메운다.
       options: { ...defaultOptions(), ...entry.result.options },
       failure: null,
       notice: null,
@@ -250,10 +245,6 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
     saveHistory([]);
   },
 
-  /**
-   * 당첨 번호 데이터를 읽는다. 당첨 탭을 처음 열 때만 호출된다.
-   * 실패해도 앱의 다른 기능에는 영향이 없다.
-   */
   loadDrawData: async () => {
     const status = get().drawsStatus;
     if (status === 'loading' || status === 'ready') return;
@@ -275,7 +266,6 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
 
   setSelectedRound: (round) => set({ selectedRound: round }),
 
-  /** 이미 고른 번호면 빼고, 아니면 더한다. 6개가 차면 더 받지 않는다. */
   toggleManualNumber: (ball) =>
     set((state) => {
       if (state.manualNumbers.includes(ball)) {
