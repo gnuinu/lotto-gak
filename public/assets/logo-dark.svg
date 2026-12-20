@@ -1,13 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36" fill="none">
   <defs>
-    <radialGradient id="g-dark" cx="35%" cy="28%" r="72%">
-      <stop offset="0%" stop-color="#ffe169" />
-      <stop offset="55%" stop-color="#fbc400" />
-      <stop offset="100%" stop-color="#b88600" />
+    <linearGradient id="bg-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#222838" />
+      <stop offset="100%" stop-color="#11151d" />
+    </linearGradient>
+    <linearGradient id="bd-dark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8b7dff" stop-opacity="0.65" />
+      <stop offset="55%" stop-color="#3a4254" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#252b38" stop-opacity="0.9" />
+    </linearGradient>
+    <radialGradient id="aura-dark" cx="50%" cy="55%" r="48%">
+      <stop offset="0%" stop-color="#fbc400" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#fbc400" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="ball-dark" cx="34%" cy="28%" r="72%" fx="30%" fy="24%">
+      <stop offset="0%" stop-color="#fff4b8" />
+      <stop offset="30%" stop-color="#ffd54d" />
+      <stop offset="70%" stop-color="#f2b200" />
+      <stop offset="100%" stop-color="#a86a00" />
+    </radialGradient>
+    <radialGradient id="bounce-dark" cx="62%" cy="82%" r="45%">
+      <stop offset="0%" stop-color="#fff0a6" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#fff0a6" stop-opacity="0" />
     </radialGradient>
   </defs>
-  <rect width="36" height="36" rx="10" fill="#171b22" stroke="#2a303c" stroke-width="1.5" />
-  <circle cx="18" cy="18" r="10.5" fill="url(#g-dark)" />
-  <ellipse cx="14.5" cy="13" rx="3.8" ry="2" fill="#fff" fill-opacity="0.5" transform="rotate(-24 14.5 13)" />
-  <path d="M13 15h10v2.4h-3.8v1.7h2.8v2h-2.8v4.2h-2.4v-4.2H14v-2h2.8v-1.7H13V15Z" fill="#101318" />
+  <rect x="0.75" y="0.75" width="34.5" height="34.5" rx="10" fill="url(#bg-dark)" stroke="url(#bd-dark)" stroke-width="1.25" />
+  <rect x="2.2" y="2.2" width="31.6" height="31.6" rx="8.5" stroke="#ffffff" stroke-opacity="0.09" stroke-width="0.75" />
+  <circle cx="18" cy="19" r="13.5" fill="url(#aura-dark)" />
+  <ellipse cx="18" cy="29" rx="7.5" ry="1.9" fill="#000000" fill-opacity="0.4" />
+  <circle cx="18" cy="17.8" r="10.4" fill="url(#ball-dark)" />
+  <circle cx="18" cy="17.8" r="10.4" fill="url(#bounce-dark)" />
+  <circle cx="18" cy="17.8" r="10" stroke="#ffe999" stroke-opacity="0.5" stroke-width="0.65" />
+  <ellipse cx="14.5" cy="12.4" rx="3.9" ry="2.05" fill="#ffffff" fill-opacity="0.6" transform="rotate(-26 14.5 12.4)" />
+  <circle cx="12.3" cy="15.3" r="1.15" fill="#ffffff" fill-opacity="0.45" />
+  <path d="M13.2 14.7h9.6v2.2h-3.6v1.6h2.6v1.8h-2.6v4.1h-2.4v-4.1H14.2v-1.8h2.6v-1.6h-3.6v-2.2Z" fill="#101318" />
 </svg>
