@@ -142,6 +142,8 @@ export const MESSAGES: Record<Locale, Messages> = {
 
     'drum.mixing': '45개 공 추첨 중…',
     'drum.tapToSkip': '눌러서 바로 보기',
+    'drum.skipButton': '바로 결과 보기',
+    'drum.dragHint': '공을 집어서 던져 보세요',
     'drum.drawingAria': '45개 공을 섞어 추첨 중입니다. 누르면 결과를 바로 봅니다.',
     'drum.idleAria': '1번부터 45번까지 공이 들어 있는 추첨 드럼',
     'drum.staticAria': '1번부터 45번까지 공 45개가 정돈된 추첨 드럼',
@@ -308,6 +310,8 @@ export const MESSAGES: Record<Locale, Messages> = {
 
     'drum.mixing': 'Mixing 45 balls…',
     'drum.tapToSkip': 'Tap to reveal',
+    'drum.skipButton': 'Show Results Now',
+    'drum.dragHint': 'Grab and throw a ball',
     'drum.drawingAria': 'Mixing 45 balls for your draw. Tap to show results immediately.',
     'drum.idleAria': 'Lottery drum containing balls numbered 1 through 45',
     'drum.staticAria': 'Static lottery drum displaying balls numbered 1 through 45',
@@ -474,6 +478,8 @@ export const MESSAGES: Record<Locale, Messages> = {
 
     'drum.mixing': '45個のボールを抽選中…',
     'drum.tapToSkip': 'タップして結果を見る',
+    'drum.skipButton': '今すぐ結果を見る',
+    'drum.dragHint': 'ボールをつかんで投げてみてください',
     'drum.drawingAria': '45個のボールを混ぜて抽選中です。タップするとすぐ結果を表示します。',
     'drum.idleAria': '1番から45番までのボールが入った抽選ドラム',
     'drum.staticAria': '1番から45番までのボールが整列した抽選ドラム',
@@ -640,6 +646,8 @@ export const MESSAGES: Record<Locale, Messages> = {
 
     'drum.mixing': '45个彩球摇号中…',
     'drum.tapToSkip': '点击立即查看',
+    'drum.skipButton': '立即查看结果',
+    'drum.dragHint': '试试抓起彩球扔出去',
     'drum.drawingAria': '正在摇动45个彩球开奖，点击可立即查看结果。',
     'drum.idleAria': '装有1至45号彩球的摇奖鼓',
     'drum.staticAria': '静态排列1至45号彩球的摇奖鼓',
