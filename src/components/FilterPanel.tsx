@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 
 import { MAX_POSSIBLE_SUM, MIN_POSSIBLE_SUM } from '../domain/index.ts';
+import { useI18n, type MessageKey } from '../i18n/index.ts';
 import { useLottoStore } from '../store/useLottoStore.ts';
 import { NumberGrid } from './NumberGrid.tsx';
 import { Switch } from './Switch.tsx';
 
-/** 합계 범위 기본 제안값. 실제 당첨 조합이 자주 걸리는 구간. */
 const DEFAULT_SUM_RANGE: [number, number] = [100, 175];
 
-const CONSECUTIVE_CHOICES: { value: number; label: string }[] = [
-  { value: 1, label: '없음' },
-  { value: 2, label: '2개' },
-  { value: 3, label: '3개' },
-  { value: 6, label: '제한 없음' },
+const CONSECUTIVE_CHOICES: { value: number; labelKey: MessageKey }[] = [
+  { value: 1, labelKey: 'filter.consecutiveNone' },
+  { value: 2, labelKey: 'filter.consecutiveTwo' },
+  { value: 3, labelKey: 'filter.consecutiveThree' },
+  { value: 6, labelKey: 'filter.consecutiveAny' },
 ];
 
 export function FilterPanel() {
@@ -21,6 +21,7 @@ export function FilterPanel() {
   const setSumRange = useLottoStore((s) => s.setSumRange);
   const setMaxConsecutive = useLottoStore((s) => s.setMaxConsecutive);
   const resetFilters = useLottoStore((s) => s.resetFilters);
+  const t = useI18n((s) => s.t);
 
   return (
     <>
@@ -29,13 +30,13 @@ export function FilterPanel() {
       <div className="card">
         <div className="field">
           <div>
-            <div className="field__label">홀짝 균형</div>
-            <p className="field__desc">홀수와 짝수를 각각 2개 이상 포함</p>
+            <div className="field__label">{t('filter.oddEvenTitle')}</div>
+            <p className="field__desc">{t('filter.oddEvenDesc')}</p>
           </div>
           <Switch
             checked={options.oddEvenBalance}
             onChange={setOddEvenBalance}
-            label="홀짝 균형"
+            label={t('filter.oddEvenTitle')}
           />
         </div>
       </div>
@@ -46,9 +47,9 @@ export function FilterPanel() {
       />
 
       <div className="card">
-        <h2 className="section-title">연속수 허용</h2>
+        <h2 className="section-title">{t('filter.consecutiveTitle')}</h2>
         <div className="chip-row">
-          {CONSECUTIVE_CHOICES.map(({ value, label }) => (
+          {CONSECUTIVE_CHOICES.map(({ value, labelKey }) => (
             <button
               key={value}
               type="button"
@@ -56,17 +57,15 @@ export function FilterPanel() {
               aria-pressed={options.maxConsecutive === value}
               onClick={() => setMaxConsecutive(value)}
             >
-              {label}
+              {t(labelKey)}
             </button>
           ))}
         </div>
-        <p className="hint">
-          이어지는 번호(예: 12·13·14)를 몇 개까지 허용할지 정합니다.
-        </p>
+        <p className="hint">{t('filter.consecutiveHint')}</p>
       </div>
 
       <button type="button" className="btn btn--block btn--ghost" onClick={resetFilters}>
-        조건 초기화
+        {t('filter.resetAll')}
       </button>
     </>
   );
@@ -78,8 +77,8 @@ interface SumRangeProps {
 }
 
 function SumRangeCard({ range, onChange }: SumRangeProps) {
+  const t = useI18n((s) => s.t);
   const enabled = range !== null;
-  // 입력 중간 상태("1", "" 등)를 그대로 두려면 문자열을 따로 들고 있어야 한다.
   const [lo, setLo] = useState(String((range ?? DEFAULT_SUM_RANGE)[0]));
   const [hi, setHi] = useState(String((range ?? DEFAULT_SUM_RANGE)[1]));
 
@@ -105,15 +104,15 @@ function SumRangeCard({ range, onChange }: SumRangeProps) {
     <div className="card">
       <div className="field">
         <div>
-          <div className="field__label">합계 범위</div>
+          <div className="field__label">{t('filter.sumTitle')}</div>
           <p className="field__desc">
-            6개 번호의 합 ({MIN_POSSIBLE_SUM}~{MAX_POSSIBLE_SUM})
+            {t('filter.sumDesc', { min: MIN_POSSIBLE_SUM, max: MAX_POSSIBLE_SUM })}
           </p>
         </div>
         <Switch
           checked={enabled}
           onChange={(value) => onChange(value ? DEFAULT_SUM_RANGE : null)}
-          label="합계 범위 사용"
+          label={t('filter.sumToggleAria')}
         />
       </div>
 
@@ -126,7 +125,7 @@ function SumRangeCard({ range, onChange }: SumRangeProps) {
             min={MIN_POSSIBLE_SUM}
             max={MAX_POSSIBLE_SUM}
             value={lo}
-            aria-label="합계 최소"
+            aria-label={t('filter.sumMinAria')}
             onChange={(e) => setLo(e.target.value)}
             onBlur={() => commit(lo, hi)}
           />
@@ -138,7 +137,7 @@ function SumRangeCard({ range, onChange }: SumRangeProps) {
             min={MIN_POSSIBLE_SUM}
             max={MAX_POSSIBLE_SUM}
             value={hi}
-            aria-label="합계 최대"
+            aria-label={t('filter.sumMaxAria')}
             onChange={(e) => setHi(e.target.value)}
             onBlur={() => commit(lo, hi)}
           />
