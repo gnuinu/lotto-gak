@@ -1,0 +1,269 @@
+/* ── 헤더 브랜드 홈 버튼 & 컨트롤 바 ─────────────────── */
+.app__brand--button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 2px 4px 2px 0;
+  text-align: left;
+  border-radius: var(--r-sm);
+  min-width: 0;
+}
+
+.app__brand--button:hover .app__title {
+  color: var(--accent-hi);
+}
+
+.controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  padding: 2px;
+}
+
+.lang-switch__btn {
+  padding: 3px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text-3);
+  border-radius: var(--r-full);
+  line-height: 1.2;
+}
+
+.lang-switch__btn[aria-pressed='true'] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.icon-toggle {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  color: var(--text-2);
+  flex-shrink: 0;
+}
+
+.icon-toggle:hover {
+  color: var(--text);
+  border-color: var(--accent-line);
+}
+
+/* ── 표지 화면 (LandingScreen) ───────────────────────── */
+.landing {
+  justify-content: space-between;
+}
+
+.landing__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 16px 8px;
+}
+
+.landing__brand-name {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.landing__main {
+  padding: 12px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1;
+}
+
+.landing__hero {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.landing__badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  color: var(--accent-hi);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.landing__headline {
+  margin: 4px 0 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.28;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  max-width: 360px;
+}
+
+.landing__subcopy {
+  margin: 0;
+  font-size: var(--fs-md);
+  color: var(--text-2);
+  line-height: 1.5;
+  max-width: 340px;
+}
+
+.landing__cta {
+  margin-top: 4px;
+  max-width: 320px;
+}
+
+.landing__features {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feature-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: var(--card-shadow);
+}
+
+.feature-card__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent-hi);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.feature-card__title {
+  margin: 0 0 3px;
+  font-size: var(--fs-base);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.feature-card__desc {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.landing__footer {
+  padding: 8px 18px calc(18px + var(--safe-bottom));
+}
+
+/* ── 움직이는 로또 공 드럼 무대 ─────────────────────── */
+.drum-stage {
+  position: relative;
+  width: 240px;
+  height: 196px;
+  margin: 6px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.drum-stage__ring {
+  position: absolute;
+  width: 196px;
+  height: 196px;
+  color: var(--line);
+  animation: drumSpin 26s linear infinite;
+}
+
+.drum-ball {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  background-image: var(--ball-overlay);
+  box-shadow: var(--ball-shadow);
+  text-shadow: var(--ball-text-shadow);
+  will-change: transform;
+}
+
+.drum-ball--1 { left: 26px;  top: 72px;  animation: ballBounceA 3.2s ease-in-out infinite; }
+.drum-ball--2 { left: 68px;  top: 26px;  animation: ballBounceB 3.6s ease-in-out infinite -0.6s; }
+.drum-ball--3 { left: 126px; top: 30px;  animation: ballBounceC 3.1s ease-in-out infinite -1.2s; }
+.drum-ball--4 { left: 168px; top: 76px;  animation: ballBounceA 3.8s ease-in-out infinite -1.8s; }
+.drum-ball--5 { left: 132px; top: 126px; animation: ballBounceB 3.4s ease-in-out infinite -0.9s; }
+.drum-ball--6 { left: 68px;  top: 126px; animation: ballBounceC 3.5s ease-in-out infinite -2.1s; }
+.drum-ball--7 { left: 98px;  top: 76px;  width: 48px; height: 48px; font-size: 17px; animation: ballCenterPop 2.8s ease-in-out infinite; }
+
+@keyframes drumSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes ballBounceA {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50%      { transform: translate(8px, -16px) rotate(14deg); }
+}
+
+@keyframes ballBounceB {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50%      { transform: translate(-10px, 14px) rotate(-16deg); }
+}
+
+@keyframes ballBounceC {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50%      { transform: translate(9px, 12px) rotate(12deg); }
+}
+
+@keyframes ballCenterPop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50%      { transform: translateY(-10px) scale(1.06); }
+}
+
+/* ── 애니메이션 끄기 모드 (data-motion="off") ────────── */
+html[data-motion='off'] *,
+html[data-motion='off'] *::before,
+html[data-motion='off'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+html[data-motion='off'] .ball-pop {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+html[data-motion='off'] .drum-ball,
+html[data-motion='off'] .drum-stage__ring {
+  transform: none !important;
+}
