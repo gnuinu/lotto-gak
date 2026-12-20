@@ -17,6 +17,9 @@ const API_URL =
 const DEFAULT_MAX = 1500;
 const DEFAULT_DELAY_MS = 120;
 const RETRIES = 3;
+const BASE_BACKOFF_MS = 500;
+const MAX_BACKOFF_MS = 4_000;
+const JITTER_MS = 250;
 const REQUEST_TIMEOUT_MS = 15_000;
 
 const REQUEST_HEADERS = {
@@ -28,6 +31,15 @@ const REQUEST_HEADERS = {
   Referer: 'https://www.dhlottery.co.kr/lt645/result',
   'X-Requested-With': 'XMLHttpRequest',
 };
+
+/** 재시도해도 결과가 같은 오류(리다이렉트, HTML 차단, 4xx 등). 즉시 중단한다. */
+class FatalFetchError extends Error {
+  constructor(message, details = {}) {
+    super(message);
+    this.name = 'FatalFetchError';
+    this.details = details;
+  }
+}
 
 const args = parseArgs(process.argv.slice(2));
 
@@ -51,6 +63,13 @@ function parseArgs(argv) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const isValidBall = (n) => Number.isInteger(n) && n >= 1 && n <= 45;
+
+/** 지수 백오프 + 지터. 일시적 네트워크 오류·타임아웃·429/5xx 재시도에만 사용한다. */
+function backoffDelayMs(attempt) {
+  const exp = Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * 2 ** (attempt - 1));
+  const jitter = Math.floor(Math.random() * JITTER_MS);
+  return exp + jitter;
+}
 
 /**
  * 로그에 넣을 본문 발췌.
@@ -78,7 +97,6 @@ function buildUrl(round) {
   const url = new URL(API_URL);
   url.searchParams.set('srchDir', 'center');
   url.searchParams.set('srchLtEpsd', String(round));
-  // 홈페이지 요청과 같은 캐시 방지 파라미터. API 결과에는 영향을 주지 않는다.
   url.searchParams.set('_', String(Date.now()));
   return url;
 }
@@ -100,30 +118,44 @@ function toDraw(item) {
 
 /**
  * 한 번 요청해서 응답 본문과 진단 정보를 함께 돌려준다.
- * 본문은 text 로 먼저 받는다 — JSON 파싱이 실패했을 때 무엇이 왔는지 보여주려는 것.
+ * redirect: 'manual' 로 3xx 리다이렉트를 따라가지 않고 즉시 진단한다.
  */
 async function requestRaw(url) {
   const response = await fetch(url, {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: REQUEST_HEADERS,
-    redirect: 'follow',
+    redirect: 'manual',
   });
-  const text = await response.text();
+  const location = response.headers.get('location') ?? '';
+  const contentType = response.headers.get('content-type') ?? '(없음)';
+  const isRedirect = response.status >= 300 && response.status < 400;
+  const text = isRedirect ? '' : await response.text();
   return {
     status: response.status,
+    isRedirect,
+    location,
     finalUrl: response.url,
-    contentType: response.headers.get('content-type') ?? '(없음)',
+    contentType,
     text,
   };
 }
 
-/** 응답 본문에서 회차 목록을 꺼낸다. 실패하면 원인을 담은 Error 를 던진다. */
+/** 응답 본문에서 회차 목록을 꺼낸다. 차단/리다이렉트는 FatalFetchError 로 즉시 중단한다. */
 function parseBatch(raw) {
+  if (raw.isRedirect) {
+    throw new FatalFetchError(
+      `리다이렉트가 발생했습니다 (차단 또는 엔드포인트 변경 가능성). ` +
+        `status=${raw.status} location=${raw.location || '(없음)'} url=${raw.finalUrl}`,
+      { status: raw.status, location: raw.location, kind: 'redirect' },
+    );
+  }
+
   if (looksLikeHtml(raw.text)) {
-    throw new Error(
+    throw new FatalFetchError(
       `JSON 대신 HTML 이 왔습니다 (차단으로 보입니다). ` +
         `status=${raw.status} url=${raw.finalUrl} content-type=${raw.contentType} ` +
         `body=${snippet(raw.text)}`,
+      { status: raw.status, contentType: raw.contentType, kind: 'html' },
     );
   }
 
@@ -149,21 +181,49 @@ function parseBatch(raw) {
   return draws;
 }
 
+function isRetryableStatus(status) {
+  return status === 429 || status >= 500;
+}
+
 async function fetchBatch(round) {
   const url = buildUrl(round);
   let lastError;
+  const startedAt = Date.now();
+
   for (let attempt = 1; attempt <= RETRIES; attempt += 1) {
     try {
       const raw = await requestRaw(url);
-      // 상태 코드가 200 이어도 본문이 HTML 일 수 있다 — parseBatch 가 그걸 판정한다.
-      if (raw.status >= 400) throw new Error(`HTTP ${raw.status} (${raw.finalUrl})`);
+      if (raw.isRedirect) return parseBatch(raw);
+      if (raw.status >= 400) {
+        const msg = `HTTP ${raw.status} (${raw.finalUrl}) content-type=${raw.contentType} body=${snippet(raw.text, 120)}`;
+        if (!isRetryableStatus(raw.status)) {
+          throw new FatalFetchError(msg, { status: raw.status, kind: 'http_fatal' });
+        }
+        throw new Error(msg);
+      }
       return parseBatch(raw);
     } catch (error) {
       lastError = error;
-      if (attempt < RETRIES) await sleep(400 * attempt);
+      if (error instanceof FatalFetchError) {
+        const elapsedMs = Date.now() - startedAt;
+        throw new FatalFetchError(
+          `${round}회차 조회 즉시 중단 (attempt=${attempt}/${RETRIES}, elapsed=${elapsedMs}ms): ${error.message}`,
+          error.details,
+        );
+      }
+      const reason = error?.name === 'TimeoutError' ? `요청 시간 초과(${REQUEST_TIMEOUT_MS}ms)` : error?.message ?? String(error);
+      if (attempt < RETRIES) {
+        const delay = backoffDelayMs(attempt);
+        console.warn(`  [재시도 ${attempt}/${RETRIES}] ${round}회차 실패 — ${reason}. ${delay}ms 후 재시도합니다.`);
+        await sleep(delay);
+      }
     }
   }
-  throw new Error(`${round}회차 조회 실패: ${lastError?.message ?? lastError}`);
+
+  const elapsedMs = Date.now() - startedAt;
+  throw new Error(
+    `${round}회차 조회 최종 실패 (attempts=${RETRIES}, elapsed=${elapsedMs}ms): ${lastError?.message ?? lastError}`,
+  );
 }
 
 function toStoredDraw(item) {
@@ -191,30 +251,31 @@ function serialize(draws) {
 
 /**
  * 수집하지 않고 조회 응답만 진단한다. 차단 여부를 확인하는 용도.
- * 재시도 없이 한 번만 요청하고, 무엇이 왔는지 그대로 보여준다.
+ * 재시도 없이 한 번만 요청하고, 리다이렉트·본문 상태를 그대로 보여준다.
  */
 async function probe(round) {
   const url = buildUrl(round);
-  console.log(`요청 URL   : ${url}`);
-  console.log(`조회 주소  : ${API_URL}${process.env.LOTTO_API_URL?.trim() ? ' (LOTTO_API_URL 사용)' : ' (기본값)'}`);
+  console.log(`요청 URL    : ${url}`);
+  console.log(`조회 주소   : ${API_URL}${process.env.LOTTO_API_URL?.trim() ? ' (LOTTO_API_URL 사용)' : ' (기본값)'}`);
 
   const raw = await requestRaw(url);
-  console.log(`상태 코드  : ${raw.status}`);
-  console.log(`최종 URL   : ${raw.finalUrl}`);
+  console.log(`상태 코드   : ${raw.status}`);
+  if (raw.isRedirect) console.log(`리다이렉트  : ${raw.location || '(Location 헤더 없음)'}`);
+  console.log(`최종 URL    : ${raw.finalUrl}`);
   console.log(`content-type: ${raw.contentType}`);
-  console.log(`본문 길이  : ${raw.text.length}자`);
-  console.log(`본문 앞부분: ${snippet(raw.text)}`);
+  console.log(`본문 길이   : ${raw.text.length}자`);
+  if (!raw.isRedirect) console.log(`본문 앞부분 : ${snippet(raw.text)}`);
 
   try {
     const draws = parseBatch(raw);
-    console.log(`판정       : 정상 — ${draws.length}건`);
+    console.log(`판정        : 정상 — ${draws.length}건`);
     console.log(draws.map((draw) => `${draw.round}회 (${draw.date})`).join(', ') || '당첨 회차 없음');
   } catch (error) {
-    console.log(`판정       : 실패 — ${error.message}`);
-    if (looksLikeHtml(raw.text)) {
+    console.log(`판정        : 실패 — ${error.message}`);
+    if (raw.isRedirect || looksLikeHtml(raw.text)) {
       console.log(
-        '이 IP 에서는 조회가 막혀 있습니다. 한국 IP 에서 `npm run update-draws` 로 받아 ' +
-          '커밋하거나, 시크릿 LOTTO_API_URL 에 우회 주소를 넣으세요.',
+        '이 IP 에서는 조회가 제한되었을 수 있습니다. 한국 IP 에서 `npm run update-draws` 로 받아 ' +
+          '커밋하거나, 시크릿 LOTTO_API_URL 에 우회 주소를 설정하세요.',
       );
     }
     process.exitCode = 1;
@@ -234,8 +295,6 @@ async function main() {
 
   let nextRound = start;
   let added = 0;
-  // 빈 데이터 파일을 처음 채울 때는 요청당 최대 9개 신규 회차를 가져온다.
-  // 이미 최신 데이터가 있으면 다음 회차를 정확히 조회해 새 추첨을 놓치지 않는다.
   const initialOffset = existing.length === 0 ? 4 : 0;
   while (nextRound < start + args.max) {
     const draws = await fetchBatch(nextRound + initialOffset);
@@ -263,6 +322,9 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(`실패: ${error.message}`);
+  console.error('=== 당첨 번호 수집 실패 요약 ===');
+  console.error(`유형: ${error.name || 'Error'}`);
+  console.error(`원인: ${error.message}`);
+  console.error(`엔드포인트: ${API_URL}${process.env.LOTTO_API_URL?.trim() ? ' (LOTTO_API_URL)' : ' (기본값)'}`);
   process.exit(1);
 });
