@@ -6,9 +6,11 @@ import {
   DEFAULT_BALL_RADIUS,
   DEFAULT_DRUM_RADIUS,
   IDLE_DRUM_CONFIG,
-  createDrumBalls,
-  createStaticDrumBalls,
+  SETTLE_DRUM_CONFIG,
+  createSettledBalls,
+  freezeDrumBalls,
   impulseDrumBalls,
+  isDrumSettled,
   stepDrumPhysics,
   type DrumBall,
 } from '../lib/drumPhysics.ts';
@@ -24,10 +26,14 @@ interface Props {
   onSkip?: () => void;
   /** 크기 변형: main(기본 264px), compact(표지용 232px) */
   size?: 'main' | 'compact';
+  /** 마운트 직후 짧게 경쾌하게 회전한 뒤 가라앉게 할 시간(ms). 표지 화면용. */
+  introMixMs?: number;
 }
 
 const LOGICAL_SIZE = 280;
 const CENTER = LOGICAL_SIZE / 2;
+const SETTLE_STABLE_FRAMES = 10;
+const MAX_SETTLE_SEC = 4.2;
 
 function renderDrumScene(
   ctx: CanvasRenderingContext2D,
@@ -88,8 +94,8 @@ function renderDrumScene(
   ctx.fillStyle = domeBg;
   ctx.fillRect(CENTER - radius, CENTER - radius, radius * 2, radius * 2);
 
-  // 3) 하단 에어제트 기류 하이라이트
-  const jetAlpha = drawing ? 0.28 + 0.12 * Math.sin(timeSec * 14) : 0.1;
+  // 3) 하단 에어제트 기류 하이라이트 (추첨 중일 때만 강하게 표시)
+  const jetAlpha = drawing ? 0.28 + 0.12 * Math.sin(timeSec * 14) : 0.04;
   const jetGrad = ctx.createRadialGradient(
     CENTER,
     CENTER + radius * 0.92,
@@ -203,18 +209,23 @@ function renderDrumScene(
 
 /**
  * 1~45번 공 45개가 실제 유리 드럼 안에서 움직이는 HiDPI Canvas 2D 컴포넌트.
+ * - 추첨 중(drawing=true): 에어제트·소용돌이 부스트로 활발하게 혼합
+ * - 추첨 완료/대기 중: 에어제트를 끄고 중력·감쇠로 자연스럽게 바닥에 쌓인 뒤 rAF 루프 완전 정지
+ * - 모션 OFF: rAF 없이 바닥에 자연스럽게 쌓인 45개 정적 배치를 즉시 1회 렌더링
  */
 export function DrawDrum({
   drawing = false,
   highlightNumbers = [],
   onSkip,
   size = 'main',
+  introMixMs = 0,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ballsRef = useRef<DrumBall[]>(
-    createDrumBalls(IDLE_DRUM_CONFIG, 20261220),
+    createSettledBalls(DEFAULT_DRUM_RADIUS, DEFAULT_BALL_RADIUS, 20261220),
   );
-  const drawingRef = useRef(drawing);
+  const prevDrawingRef = useRef(false);
+  const introPlayedRef = useRef(false);
   const motionEnabled = useMotion((s) => s.enabled);
   const resolvedTheme = useTheme((s) => s.resolved);
   const t = useI18n((s) => s.t);
@@ -223,13 +234,6 @@ export function DrawDrum({
   useEffect(() => {
     highlightSetRef.current = new Set(highlightNumbers);
   }, [highlightNumbers]);
-
-  useEffect(() => {
-    if (drawing && !drawingRef.current && motionEnabled) {
-      impulseDrumBalls(ballsRef.current, Date.now());
-    }
-    drawingRef.current = drawing;
-  }, [drawing, motionEnabled]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -244,15 +248,43 @@ export function DrawDrum({
 
     const isDark = resolvedTheme === 'dark';
 
-    // 애니메이션 OFF일 때는 루프 없이 45개 정적 동심원 배치만 1회 렌더
+    // 애니메이션 OFF일 때는 rAF 없이 바닥에 자연스럽게 쌓인 45개 정적 배치만 1회 렌더
     if (!motionEnabled) {
-      const staticBalls = createStaticDrumBalls(
-        DEFAULT_DRUM_RADIUS,
-        DEFAULT_BALL_RADIUS,
-      );
+      prevDrawingRef.current = false;
+      const settled = createSettledBalls(DEFAULT_DRUM_RADIUS, DEFAULT_BALL_RADIUS, 20261220);
+      ballsRef.current = settled;
       renderDrumScene(
         ctx,
-        staticBalls,
+        settled,
+        DEFAULT_DRUM_RADIUS,
+        isDark,
+        false,
+        0,
+        highlightSetRef.current,
+      );
+      return;
+    }
+
+    // 추첨 시작(false -> true) 순간 에너지 주입
+    if (drawing && !prevDrawingRef.current) {
+      impulseDrumBalls(ballsRef.current, Date.now());
+    }
+    const justFinishedDrawing = !drawing && prevDrawingRef.current;
+    prevDrawingRef.current = drawing;
+
+    // 표지 등 마운트 직후 1회만 짧게 섞고 가라앉히는 인트로 연출
+    const shouldPlayIntro = !drawing && !introPlayedRef.current && introMixMs > 0;
+    if (shouldPlayIntro) {
+      introPlayedRef.current = true;
+      impulseDrumBalls(ballsRef.current, 20261220);
+    }
+
+    // 이미 바닥에 완전히 멈춰 있는 대기 상태면 rAF를 돌리지 않고 1회만 그린다.
+    if (!drawing && !justFinishedDrawing && !shouldPlayIntro && isDrumSettled(ballsRef.current)) {
+      freezeDrumBalls(ballsRef.current);
+      renderDrumScene(
+        ctx,
+        ballsRef.current,
         DEFAULT_DRUM_RADIUS,
         isDark,
         false,
@@ -265,12 +297,21 @@ export function DrawDrum({
     let rafId = 0;
     let lastTime = performance.now();
     const startTime = lastTime;
+    let settleElapsed = 0;
+    let stableFrames = 0;
+    const introEndSec = shouldPlayIntro ? introMixMs / 1000 : 0;
 
     const tick = (now: number) => {
       const dt = (now - lastTime) / 1000;
       lastTime = now;
       const elapsed = (now - startTime) / 1000;
-      const activeConfig = drawingRef.current ? BOOST_DRUM_CONFIG : IDLE_DRUM_CONFIG;
+
+      const inIntroMix = shouldPlayIntro && elapsed < introEndSec;
+      const activeConfig = drawing
+        ? BOOST_DRUM_CONFIG
+        : inIntroMix
+          ? IDLE_DRUM_CONFIG
+          : SETTLE_DRUM_CONFIG;
 
       stepDrumPhysics(ballsRef.current, dt, activeConfig, elapsed);
       renderDrumScene(
@@ -278,16 +319,40 @@ export function DrawDrum({
         ballsRef.current,
         activeConfig.radius,
         isDark,
-        drawingRef.current,
+        drawing,
         elapsed,
         highlightSetRef.current,
       );
+
+      if (!drawing && !inIntroMix) {
+        settleElapsed += Math.min(Math.max(dt, 0), 0.033);
+        if (isDrumSettled(ballsRef.current)) {
+          stableFrames += 1;
+        } else {
+          stableFrames = 0;
+        }
+
+        if (stableFrames >= SETTLE_STABLE_FRAMES || settleElapsed >= MAX_SETTLE_SEC) {
+          freezeDrumBalls(ballsRef.current);
+          renderDrumScene(
+            ctx,
+            ballsRef.current,
+            DEFAULT_DRUM_RADIUS,
+            isDark,
+            false,
+            0,
+            highlightSetRef.current,
+          );
+          return;
+        }
+      }
+
       rafId = window.requestAnimationFrame(tick);
     };
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [motionEnabled, resolvedTheme]);
+  }, [motionEnabled, resolvedTheme, drawing, highlightNumbers, introMixMs]);
 
   const wrapperClass = `drum-machine drum-machine--${size}${drawing ? ' drum-machine--drawing' : ''}`;
 
