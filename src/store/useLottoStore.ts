@@ -29,7 +29,7 @@ export type TabId = 'draw' | 'filter' | 'history' | 'win';
 export type DrawsStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
 export type BallState = 'none' | 'include' | 'exclude';
 
-const DRAW_REVEAL_MS = 1350;
+const DRAW_REVEAL_MS = 3500;
 let drawTimer: number | null = null;
 
 interface LottoState {
