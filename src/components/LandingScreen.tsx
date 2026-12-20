@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n/index.ts';
+import { useMotion } from '../store/useMotion.ts';
 import { useTheme } from '../store/useTheme.ts';
 import { ControlsBar } from './ControlsBar.tsx';
 import { DrawDrum } from './DrawDrum.tsx';
@@ -11,6 +12,7 @@ interface Props {
 export function LandingScreen({ onStart }: Props) {
   const t = useI18n((s) => s.t);
   const resolvedTheme = useTheme((s) => s.resolved);
+  const motionEnabled = useMotion((s) => s.enabled);
   const logoSrc = `${import.meta.env.BASE_URL}assets/logo-${resolvedTheme}.svg`;
   const heroBgUrl = `url("${import.meta.env.BASE_URL}assets/hero-bg-${resolvedTheme}.svg")`;
 
@@ -36,7 +38,8 @@ export function LandingScreen({ onStart }: Props) {
           <h1 className="landing__headline">{t('landing.headline')}</h1>
           <p className="landing__subcopy">{t('landing.subcopy')}</p>
 
-          <DrawDrum size="compact" introMixMs={1800} />
+          <DrawDrum size="compact" introMixMs={1800} interactive />
+          {motionEnabled && <p className="drum-hint">{t('drum.dragHint')}</p>}
 
           <button type="button" className="btn--primary landing__cta" onClick={onStart}>
             {t('landing.startCta')}
