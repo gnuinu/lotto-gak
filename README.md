@@ -64,7 +64,7 @@ src/
   lib/             공 색상표, 문구 변환, localStorage, 공유, 데이터 로딩
   styles/          global.css
 public/data/
-  draws.json       1~1234회차 당첨 번호 (CI 가 자동 갱신)
+  draws.json       1~1255회차 당첨 번호 (CI 가 자동 갱신)
 scripts/
   gen-icons.mjs    PWA 아이콘(PNG) 생성기
   update-draws.mjs 동행복권 당첨 번호 수집기 (GitHub Actions 에서 실행)
@@ -82,7 +82,7 @@ scripts/
 ## 당첨 번호 데이터
 
 앱은 **런타임에 외부 API를 호출하지 않습니다.** 당첨 번호는 저장소에 커밋된 정적
-파일(`public/data/draws.json`)에서 읽습니다. 현재 파일에는 1회차부터 1234회차까지의
+파일(`public/data/draws.json`)에서 읽습니다. 현재 파일에는 1회차부터 1255회차까지의
 당첨 번호가 포함되어 있습니다.
 
 수집기는 동행복권 홈페이지에서 사용하는
