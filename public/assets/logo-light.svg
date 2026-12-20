@@ -1,13 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36" fill="none">
   <defs>
-    <radialGradient id="g-light" cx="35%" cy="28%" r="72%">
-      <stop offset="0%" stop-color="#ffe680" />
-      <stop offset="55%" stop-color="#f5b800" />
-      <stop offset="100%" stop-color="#b87e00" />
+    <linearGradient id="bg-light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#edf0f7" />
+    </linearGradient>
+    <linearGradient id="bd-light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7c6ef2" stop-opacity="0.45" />
+      <stop offset="55%" stop-color="#cfd6e6" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#bcc6db" stop-opacity="0.9" />
+    </linearGradient>
+    <radialGradient id="aura-light" cx="50%" cy="55%" r="48%">
+      <stop offset="0%" stop-color="#f5b400" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#f5b400" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="ball-light" cx="34%" cy="28%" r="72%" fx="30%" fy="24%">
+      <stop offset="0%" stop-color="#fff6c4" />
+      <stop offset="30%" stop-color="#ffda5c" />
+      <stop offset="70%" stop-color="#f0ae00" />
+      <stop offset="100%" stop-color="#ab6d00" />
+    </radialGradient>
+    <radialGradient id="bounce-light" cx="62%" cy="82%" r="45%">
+      <stop offset="0%" stop-color="#fff2b3" stop-opacity="0.5" />
+      <stop offset="100%" stop-color="#fff2b3" stop-opacity="0" />
     </radialGradient>
   </defs>
-  <rect width="36" height="36" rx="10" fill="#ffffff" stroke="#d8deeb" stroke-width="1.5" />
-  <circle cx="18" cy="18" r="10.5" fill="url(#g-light)" />
-  <ellipse cx="14.5" cy="13" rx="3.8" ry="2" fill="#fff" fill-opacity="0.6" transform="rotate(-24 14.5 13)" />
-  <path d="M13 15h10v2.4h-3.8v1.7h2.8v2h-2.8v4.2h-2.4v-4.2H14v-2h2.8v-1.7H13V15Z" fill="#1c2230" />
+  <rect x="0.75" y="0.75" width="34.5" height="34.5" rx="10" fill="url(#bg-light)" stroke="url(#bd-light)" stroke-width="1.25" />
+  <rect x="2.2" y="2.2" width="31.6" height="31.6" rx="8.5" stroke="#ffffff" stroke-opacity="0.9" stroke-width="0.75" />
+  <circle cx="18" cy="19" r="13.5" fill="url(#aura-light)" />
+  <ellipse cx="18" cy="29" rx="7.5" ry="1.8" fill="#6b4e00" fill-opacity="0.2" />
+  <circle cx="18" cy="17.8" r="10.4" fill="url(#ball-light)" />
+  <circle cx="18" cy="17.8" r="10.4" fill="url(#bounce-light)" />
+  <circle cx="18" cy="17.8" r="10" stroke="#ffe999" stroke-opacity="0.65" stroke-width="0.65" />
+  <ellipse cx="14.5" cy="12.4" rx="3.9" ry="2.05" fill="#ffffff" fill-opacity="0.68" transform="rotate(-26 14.5 12.4)" />
+  <circle cx="12.3" cy="15.3" r="1.15" fill="#ffffff" fill-opacity="0.5" />
+  <path d="M13.2 14.7h9.6v2.2h-3.6v1.6h2.6v1.8h-2.6v4.1h-2.4v-4.1H14.2v-1.8h2.6v-1.6h-3.6v-2.2Z" fill="#1a2030" />
 </svg>
