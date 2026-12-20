@@ -19,6 +19,7 @@ export const HTML_LANG: Record<Locale, string> = {
 export interface Messages {
   // App & Meta
   'app.docTitle': string;
+  'app.docDesc': string;
   'app.title': string;
   'app.subtitle': string;
   'app.logoAlt': string;
@@ -168,6 +169,13 @@ export interface Messages {
   'freq.collapse': string;
   'freq.expandAll': string;
   'freq.footnote': string;
+
+  // 45-ball drum
+  'drum.mixing': string;
+  'drum.tapToSkip': string;
+  'drum.drawingAria': string;
+  'drum.idleAria': string;
+  'drum.staticAria': string;
 
   // Ball aria
   'ball.aria': string;
