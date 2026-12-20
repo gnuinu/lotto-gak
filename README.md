@@ -5,25 +5,26 @@
 
 **배포 URL: https://gnuinu.github.io/lotto-gak/**
 
-## 기능
+## 주요 기능
 
-- **게임 수 선택** — 1~5게임(A~E)을 한 번에 뽑습니다.
-- **조건 지정**
-  - 고정수(최대 5개) / 제외수 — 1~45 그리드에서 번호를 누르면
-    `고정 → 제외 → 해제` 순으로 바뀝니다.
-  - 홀짝 균형 — 홀수·짝수를 각각 2개 이상 포함
-  - 합계 범위 — 6개 번호 합의 하한·상한 (기본 제안 100~175)
-  - 연속수 허용 — 이어지는 번호(예: 12·13·14)를 몇 개까지 허용할지
-- **조건이 서로 모순이면** 번호를 억지로 만들지 않고 "조건이 너무 빡빡해요"라고
-  알려줍니다. 앱이 멈추거나 조건을 몰래 무시하는 일은 없습니다.
-- **시드 재현** — 결과마다 시드가 표시됩니다. 같은 시드 + 같은 조건을 넣으면
-  항상 같은 번호가 나옵니다.
-- **이력** — 이 기기에 최근 100건까지 저장됩니다. 개별/전체 삭제 가능.
-- **복사·공유** — Web Share API 를 지원하면 공유 시트, 없으면 클립보드로 복사합니다.
-- **당첨 번호 대조** — 회차별 당첨 번호를 보고 등수를 확인합니다. 저장된 이력을 한꺼번에
-  대조하거나, 판매점에서 산 용지처럼 앱 밖의 번호를 **직접 입력해서** 대조할 수 있습니다.
-  번호별 출현 횟수(최근 50회 / 100회 / 전체)도 함께 제공합니다.
-- **PWA** — 홈 화면에 추가할 수 있고, 비행기 모드에서도 완전히 동작합니다.
+- **표지 화면 & 인터랙티브 45개 공 드럼**
+  - 첫 접속 시 서비스 소개 카드와 함께 **45개 공이 담긴 유리 드럼**이 표시됩니다.
+  - 표지 드럼의 공을 마우스·터치로 **직접 집어 끌고 던질 수** 있으며, 추첨 시 시계방향 에어제트로 **3.5초** 동안 활발하게 섞인 뒤 바닥에 자연스럽게 가라앉습니다.
+  - 회전 중 드럼 탭 또는 **바로 결과 보기** 버튼으로 즉시 결과를 확인할 수 있습니다.
+- **게임 수 선택 & 조건 지정**
+  - 1~5게임(A~E)을 한 번에 뽑습니다.
+  - 고정수(최대 5개) / 제외수(`고정 → 제외 → 해제`), 홀짝 균형, 합계 범위(기본 제안 100~175), 연속수 허용 개수를 설정할 수 있습니다.
+  - 조건이 서로 모순이면 번호를 억지로 만들지 않고 원인을 안내합니다.
+- **시드 재현 & 공유**
+  - 결과마다 재현 번호(시드)가 표시되며, 같은 시드·조건을 넣으면 항상 같은 번호가 나옵니다.
+  - Web Share API 공유, 클립보드 복사, 시드 링크 복사 및 기록 JSON/CSV 내보내기를 지원합니다.
+- **당첨 번호 대조 & 통계**
+  - 회차별 당첨 번호 조회, 저장 이력 일괄 대조, 직접 입력 대조, 번호별 출현 빈도(최근 50회 / 100회 / 전체)를 제공합니다.
+- **다크·라이트 테마 / 다국어 / 접근성 / 오프라인 PWA**
+  - **다크·라이트 모드** 전환 및 리뉴얼 기하학 로고·파비콘(`prefers-color-scheme` 자동 대응)
+  - **`ko` / `en` / `ja` / `zh`** 4개 언어 즉시 전환 + 로케일별 웹폰트(`Pretendard Variable`, `Unbounded`, `Noto Sans JP`, `Noto Sans SC`) 및 `tabular-nums`
+  - **애니메이션 켜기·끄기** (`prefers-reduced-motion` 존중) 및 **효과음·진동 토글** (외부 리소스 없는 Web Audio API + `navigator.vibrate`)
+  - Workbox 기반 정적 자산·웹폰트 캐싱으로 오프라인(비행기 모드) 동작
 
 번호는 실제 로또 공 규격 색상을 그대로 씁니다.
 (1–10 노랑 · 11–20 파랑 · 21–30 빨강 · 31–40 회색 · 41–45 초록)
@@ -39,15 +40,15 @@ npm run dev     # http://localhost:5173/lotto-gak/
 
 `base` 가 `/lotto-gak/` 이므로 개발 서버 주소에도 경로가 붙습니다.
 
-### 그 밖의 명령
+### 주요 명령
 
 ```bash
-npm test        # 도메인 단위 테스트 (vitest)
+npm test        # 단위 테스트 (vitest: 도메인·통계·물리·i18n·스토어)
 npm run build   # 타입 검사 + 프로덕션 빌드 -> dist/
 npm run preview # 빌드 결과를 로컬에서 확인 (서비스 워커 포함)
 ```
 
-도메인 로직은 UI 의존성이 전혀 없어서 node 로 바로 실행할 수도 있습니다.
+도메인 로직은 UI 의존성이 전혀 없어서 Node 로 바로 실행할 수도 있습니다.
 
 ```bash
 node --experimental-strip-types \
@@ -59,12 +60,15 @@ node --experimental-strip-types \
 ```
 src/
   domain/          순수 TypeScript. 난수·추첨·필터·검증·통계. React 의존성 0
-  store/           Zustand 상태
-  components/      화면 (라우터 없이 탭 전환)
-  lib/             공 색상표, 문구 변환, localStorage, 공유, 데이터 로딩
-  styles/          global.css
-public/data/
-  draws.json       1~1255회차 당첨 번호 (CI 가 자동 갱신)
+  i18n/            ko / en / ja / zh 메시지 사전 및 Zustand 로케일 스토어
+  store/           Zustand 상태 (useLottoStore, useTheme, useMotion, useSound)
+  components/      화면 및 공용 UI (LandingScreen, DrawDrum, ControlsBar 등)
+  lib/             공 색상표, 드럼 물리(drumPhysics), Web Audio 효과음(sfx), 포맷·저장·공유·내보내기
+  styles/          global.css, phase4.css, phase5.css, phase8.css, phase9.css
+public/
+  favicon.svg      다크/라이트 자동 전환 파비콘
+  assets/          다크/라이트 로고(logo-*.svg) 및 히어로 배경(hero-bg-*.svg)
+  data/draws.json  1~1255회차 당첨 번호 (CI 가 자동 갱신)
 scripts/
   gen-icons.mjs    PWA 아이콘(PNG) 생성기
   update-draws.mjs 동행복권 당첨 번호 수집기 (GitHub Actions 에서 실행)
@@ -95,8 +99,7 @@ scripts/
 재배포합니다.
 
 필요한 경우 저장소의 **Actions → Update draw data → Run workflow**에서 수동으로
-실행할 수 있습니다. 데이터 파일이 비어 있더라도 번호 추첨·조건·이력 기능은
-정상 동작하며, 당첨 번호 탭에는 안내 문구가 표시됩니다.
+실행할 수 있습니다.
 
 ```bash
 npm run update-draws                              # 새 회차를 수집하고 파일을 갱신합니다.
@@ -105,34 +108,9 @@ node scripts/update-draws.mjs --dry-run           # 파일을 저장하지 않�
 node scripts/update-draws.mjs --from=1200 --max=5 # 지정 범위의 최대 5회차를 수집합니다.
 ```
 
-### 조회가 막힐 때
-
-동행복권 조회 API는 접속 환경에 따라 요청을 제한할 수 있습니다. 수집이 실패하더라도
-기존 `public/data/draws.json` 파일은 변경되지 않습니다.
-
-먼저 **Actions → Update draw data → Run workflow**에서 `probe` 옵션을 켜고 실행해
-조회 결과를 확인합니다. `probe`는 데이터를 저장하지 않으며, 요청 URL과 수신한
-회차 목록만 출력합니다.
-
-조회가 제한되면 다음 방법을 사용할 수 있습니다.
-
-1. **로컬 환경에서 수집 후 커밋합니다.**
-   ```bash
-   npm run update-draws
-   git add public/data/draws.json
-   git commit -m "chore(data): 당첨 번호 갱신"
-   git push
-   ```
-   `main` 브랜치에 푸시하면 배포 워크플로가 자동으로 다시 배포합니다.
-2. **저장소 시크릿 `LOTTO_API_URL`을 설정합니다.** 한국 IP를 경유하는 현재 조회 API
-   주소를 설정하면 워크플로가 해당 주소를 사용합니다. 수집기가 `srchDir`,
-   `srchLtEpsd`, `_` 쿼리 매개변수를 자동으로 추가하므로 기본 엔드포인트 주소만
-   설정하면 됩니다.
-3. **self-hosted 러너를 사용합니다.** 한국에서 실행되는 러너를 연결한 뒤 워크플로의
-   `runs-on` 값을 변경합니다.
-
 ## 고지
 
 만 19세 이상 구매 가능 · 이 앱은 당첨을 보장하지 않으며 재미를 위한 번호 생성 도구입니다.
 
 이 앱은 번호를 무작위로 만들어 줄 뿐이고, 어떤 조건도 당첨 확률을 높이지 않습니다.
+EOF
