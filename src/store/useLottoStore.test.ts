@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { MAX_INCLUDE, PICK_COUNT, defaultOptions } from '../domain/index.ts';
+import { useI18n } from '../i18n/index.ts';
 import { useLottoStore } from './useLottoStore.ts';
 
 function resetStore() {
+  useI18n.setState({ locale: 'ko' });
   useLottoStore.setState({
     tab: 'draw',
     options: defaultOptions(),
