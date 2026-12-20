@@ -1,0 +1,87 @@
+/* ── 45개 공 유리 돔 추첨기 (DrawDrum) ───────────────── */
+.drum-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 10px 10px;
+}
+
+.drum-machine {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.drum-machine--main {
+  width: 268px;
+  height: 268px;
+}
+
+.drum-machine--compact {
+  width: 236px;
+  height: 236px;
+}
+
+.drum-machine--drawing {
+  cursor: pointer;
+}
+
+.drum-machine__canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.drum-machine__overlay {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 14px;
+  border-radius: var(--r-full);
+  background: rgba(16, 19, 24, 0.82);
+  border: 1px solid var(--accent-line);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+[data-theme='light'] .drum-machine__overlay {
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 12px rgba(24, 28, 36, 0.14);
+}
+
+.drum-machine__status {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--accent-hi);
+}
+
+.drum-machine__skip {
+  font-size: 10px;
+  color: var(--text-2);
+}
+
+/* ── 3D 볼 & 카드 광택 미세 보정 ─────────────────────── */
+.ball {
+  background-image: var(--ball-overlay);
+  box-shadow: var(--ball-shadow);
+  text-shadow: var(--ball-text-shadow);
+}
+
+.btn--primary {
+  box-shadow: 0 6px 18px rgba(106, 92, 232, 0.28);
+}
+
+[data-theme='light'] .btn--primary {
+  box-shadow: 0 6px 16px rgba(91, 76, 224, 0.24);
+}

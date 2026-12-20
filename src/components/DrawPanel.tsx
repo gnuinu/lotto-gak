@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   MAX_GAME_COUNT,
@@ -10,6 +10,7 @@ import { buildSeedShareUrl, parseSeedShareHash } from '../lib/export.ts';
 import { failureMessage, formatResultText } from '../lib/format.ts';
 import { copyToClipboard, shareOrCopy } from '../lib/share.ts';
 import { useLottoStore } from '../store/useLottoStore.ts';
+import { DrawDrum } from './DrawDrum.tsx';
 import { CopyIcon, ShareIcon } from './Icons.tsx';
 import { ResultCard } from './ResultCard.tsx';
 import { SeedBar } from './SeedBar.tsx';
@@ -21,6 +22,8 @@ export function DrawPanel() {
   const setGameCount = useLottoStore((s) => s.setGameCount);
   const result = useLottoStore((s) => s.result);
   const failure = useLottoStore((s) => s.failure);
+  const isDrawing = useLottoStore((s) => s.isDrawing);
+  const finishDraw = useLottoStore((s) => s.finishDraw);
   const setTab = useLottoStore((s) => s.setTab);
   const drawWithSeed = useLottoStore((s) => s.drawWithSeed);
   const locale = useI18n((s) => s.locale);
@@ -37,6 +40,15 @@ export function DrawPanel() {
     useLottoStore.setState({ options: parsed.options });
     drawWithSeed(parsed.seed);
   }, [drawWithSeed]);
+
+  const highlightNumbers = useMemo(() => {
+    if (!result || isDrawing) return [];
+    const set = new Set<number>();
+    for (const game of result.games) {
+      for (const n of game.numbers) set.add(n);
+    }
+    return Array.from(set);
+  }, [result, isDrawing]);
 
   const handleShare = async () => {
     if (!result) return;
@@ -95,6 +107,15 @@ export function DrawPanel() {
         </p>
       </div>
 
+      <div className="card drum-card">
+        <DrawDrum
+          drawing={isDrawing}
+          highlightNumbers={highlightNumbers}
+          onSkip={finishDraw}
+          size="main"
+        />
+      </div>
+
       {failure && (
         <div className="card failure" role="alert">
           {failureMessage(failure, locale)}
@@ -110,7 +131,7 @@ export function DrawPanel() {
         </div>
       )}
 
-      {result ? (
+      {!isDrawing && result ? (
         <>
           <ResultCard result={result} />
           <div className="btn-row">
@@ -125,6 +146,7 @@ export function DrawPanel() {
           </div>
         </>
       ) : (
+        !isDrawing &&
         !failure && (
           <p className="empty">
             {t('draw.emptyLine1')}
