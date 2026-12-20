@@ -43,10 +43,11 @@ function escapeCsvCell(value: string | number): string {
 }
 
 /** 이력을 CSV 파일(Excel 한글 호환 BOM 포함)로 내려받는다. */
-export function exportHistoryCsv(history: HistoryEntry[]): void {
-  const rows: string[] = [
-    ['시각', '시드', '게임', '번호1', '번호2', '번호3', '번호4', '번호5', '번호6'].join(','),
-  ];
+export function exportHistoryCsv(
+  history: HistoryEntry[],
+  headers = '시각,재현 번호,게임,번호1,번호2,번호3,번호4,번호5,번호6',
+): void {
+  const rows: string[] = [headers];
   for (const entry of history) {
     const dt = formatDateTime(entry.result.createdAt);
     for (const game of entry.result.games) {
