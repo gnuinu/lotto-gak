@@ -83,6 +83,11 @@ function applyLocaleToDom(locale: Locale): void {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = HTML_LANG[locale];
   document.title = translate(locale, 'app.docTitle');
+
+  const metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+  if (metaDesc) {
+    metaDesc.setAttribute('content', translate(locale, 'app.docDesc'));
+  }
 }
 
 interface I18nState {
