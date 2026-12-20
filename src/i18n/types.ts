@@ -31,6 +31,8 @@ export interface Messages {
   'controls.themeToDark': string;
   'controls.motionOn': string;
   'controls.motionOff': string;
+  'controls.soundOn': string;
+  'controls.soundOff': string;
   'controls.languageLabel': string;
 
   // Landing
