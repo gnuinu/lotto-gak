@@ -8,6 +8,7 @@ import './styles/global.css';
 import './styles/phase4.css';
 import './styles/phase5.css';
 import './styles/phase8.css';
+import './styles/phase9.css';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root element');

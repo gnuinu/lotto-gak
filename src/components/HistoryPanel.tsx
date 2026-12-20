@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useI18n } from '../i18n/index.ts';
 import { exportHistoryCsv, exportHistoryJson } from '../lib/export.ts';
 import { formatDateTime, formatResultText } from '../lib/format.ts';
+import { playCopyFeedback } from '../lib/sfx.ts';
 import { shareOrCopy } from '../lib/share.ts';
 import { HISTORY_LIMIT } from '../lib/storage.ts';
 import { useLottoStore } from '../store/useLottoStore.ts';
@@ -105,7 +106,9 @@ export function HistoryPanel() {
                   className="btn-mini"
                   aria-label={t('history.copyAria')}
                   onClick={() => {
-                    void shareOrCopy(formatResultText(entry.result, locale));
+                    void shareOrCopy(formatResultText(entry.result, locale)).then((outcome) => {
+                      if (outcome !== 'failed') playCopyFeedback();
+                    });
                   }}
                 >
                   <CopyIcon size={14} />
