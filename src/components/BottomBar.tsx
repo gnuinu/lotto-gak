@@ -32,7 +32,7 @@ export function BottomBar() {
     <div className="bottom-bar" ref={barRef}>
       <div className="bottom-bar__inner">
         <button type="button" className="btn--primary" onClick={startDraw}>
-          {isDrawing ? t('drum.tapToSkip') : t('bottom.drawButton', { count: gameCount })}
+          {isDrawing ? t('drum.skipButton') : t('bottom.drawButton', { count: gameCount })}
         </button>
         <p className="disclaimer">{t('bottom.disclaimer')}</p>
       </div>

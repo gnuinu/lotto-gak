@@ -173,6 +173,8 @@ export interface Messages {
   // 45-ball drum
   'drum.mixing': string;
   'drum.tapToSkip': string;
+  'drum.skipButton': string;
+  'drum.dragHint': string;
   'drum.drawingAria': string;
   'drum.idleAria': string;
   'drum.staticAria': string;
