@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { LOCALES, MESSAGES, detectLocale, interpolate, translate } from './index.ts';
 
+function extractPlaceholders(text: string): string[] {
+  const matches = text.matchAll(/\{(\w+)(?:,[^}]*)?\}/g);
+  return Array.from(new Set(Array.from(matches, (m) => m[1]))).sort();
+}
+
 describe('detectLocale', () => {
   it('localStorage 저장값이 있으면 최우선으로 사용한다', () => {
     expect(detectLocale('en', ['ja-JP'], 'ko-KR')).toBe('en');
@@ -35,6 +40,19 @@ describe('MESSAGES parity', () => {
         const value = MESSAGES[locale][key as keyof typeof MESSAGES.ko];
         expect(typeof value, `${locale}.${key}`).toBe('string');
         expect(value.trim().length, `${locale}.${key}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('4개 언어 모두 동일한 치환 변수({placeholder})를 가진다', () => {
+    for (const key of koKeys) {
+      const k = key as keyof typeof MESSAGES.ko;
+      const expectedVars = extractPlaceholders(MESSAGES.ko[k]);
+      for (const locale of LOCALES) {
+        expect(
+          extractPlaceholders(MESSAGES[locale][k]),
+          `${locale}.${key}`,
+        ).toEqual(expectedVars);
       }
     }
   });

@@ -7,6 +7,7 @@ import {
   type DrawOptions,
   type HistoryEntry,
 } from '../domain/index.ts';
+import { translate, useI18n } from '../i18n/index.ts';
 import { formatDateTime } from './format.ts';
 
 function downloadBlob(content: string, filename: string, mimeType: string): void {
@@ -45,7 +46,7 @@ function escapeCsvCell(value: string | number): string {
 /** 이력을 CSV 파일(Excel 한글 호환 BOM 포함)로 내려받는다. */
 export function exportHistoryCsv(
   history: HistoryEntry[],
-  headers = '시각,재현 번호,게임,번호1,번호2,번호3,번호4,번호5,번호6',
+  headers: string = translate(useI18n.getState().locale, 'history.csvHeaders'),
 ): void {
   const rows: string[] = [headers];
   for (const entry of history) {
