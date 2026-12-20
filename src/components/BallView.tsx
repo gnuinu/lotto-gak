@@ -7,15 +7,17 @@ interface Props {
   size?: 'md' | 'sm' | 'fluid';
 }
 
-/** 실제 규격 색상을 따르는 원형 공. 숫자는 흰색 볼드. */
+/** 실제 규격 색상을 따르는 3D 입체 원형 공. 숫자는 흰색 볼드. */
 export function BallView({ n, size = 'md' }: Props) {
   return (
     <span
       className={`ball ball--${size}`}
-      style={{ background: ballColor(n) }}
+      style={{
+        backgroundColor: ballColor(n),
+      }}
       aria-label={`${n}번`}
     >
-      {n}
+      <span className="ball__num">{n}</span>
     </span>
   );
 }
