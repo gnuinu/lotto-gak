@@ -4,12 +4,6 @@
  * 방향: "심야 복권판매점"의 차분한 버전.
  * 로또 공 5색(규격)이 이미 강한 색이므로, 화면의 나머지는 물러선다.
  * 강조색은 하나(보라)만 쓰고, 금색은 1등 표시에만 쓴다.
- *
- * 다크 테마 원칙 (측정해서 정한 값들):
- * - 순수 검정 대신 #101318. 깊이는 그림자가 아니라 표면 밝기로 만든다.
- * - 강조색 채도를 낮춘다(기존 100% → 81%). 어두운 배경에서 채도가 높으면 번진다.
- * - 모든 본문/캡션 색은 배경 대비 4.5:1 이상. 특히 하단 고지 문구.
- * - 네온 글로우(text-shadow, box-shadow 번짐)를 쓰지 않는다.
  */
 
 :root {
@@ -45,7 +39,7 @@
   --r-lg: 18px;
   --r-full: 999px;
 
-  /* ── 글자 크기 (임의값 대신 이 계단만 쓴다) ── */
+  /* ── 글자 크기 ── */
   --fs-xs: 11px;
   --fs-sm: 12px;
   --fs-md: 13px;
@@ -54,7 +48,6 @@
   --fs-xl: 20px;
   --fs-2xl: 25px;
 
-  /* 하단 고정 바 높이. BottomBar 가 실제 높이를 재서 덮어쓴다. */
   --bottom-bar-h: 132px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 
@@ -97,7 +90,6 @@ input {
   color: inherit;
 }
 
-/* 키보드 사용자를 위한 초점 표시. 마우스 클릭에는 나타나지 않는다. */
 :focus-visible {
   outline: 2px solid var(--accent-hi);
   outline-offset: 2px;
@@ -129,7 +121,6 @@ input {
   color: var(--text);
 }
 
-/* 제목 옆 작은 점 하나로 포인트를 준다(네온 글로우 대신) */
 .app__dot {
   width: 6px;
   height: 6px;
@@ -232,11 +223,6 @@ input {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   flex: 0 0 auto;
-  /*
-   * 흰 숫자와 공 색의 대비는 1.6~2.7:1 뿐이다(규격상 바꿀 수 없음).
-   * 아래 그림자가 실제로 가독성을 떠받치고 있으니 지우지 말 것.
-   * 위쪽 하이라이트는 아주 얕게만 줘서 예전의 과한 광택을 피한다.
-   */
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.25),
     inset 0 -2px 4px rgba(0, 0, 0, 0.18);
@@ -255,7 +241,6 @@ input {
   font-size: var(--fs-sm);
 }
 
-/* 6개가 항상 한 줄에 들어가야 한다 — 고정 크기 대신 칸을 채운다 */
 .ball--fluid {
   width: 100%;
   aspect-ratio: 1;
@@ -331,10 +316,6 @@ input {
   flex: 1;
 }
 
-/*
- * 카드 안의 작은 보조 버튼. 손가락으로 누를 수 있는 크기를 지킨다.
- * .history-item__btn 은 같은 것의 옛 이름이다 — WinPanel·ManualCheck 가 아직 쓴다.
- */
 .btn-mini,
 .history-item__btn {
   min-height: 34px;
@@ -360,8 +341,7 @@ input {
   cursor: default;
 }
 
-.btn-mini--danger,
-.history-item__btn--danger {
+.btn-mini--danger {
   color: var(--danger);
   border-color: var(--line);
 }
@@ -499,7 +479,6 @@ input {
   margin: 0 auto;
 }
 
-/* 법적 고지 — 항상 보이고 항상 읽혀야 한다 (대비 6.3:1) */
 .disclaimer {
   margin: 10px 0 0;
   text-align: center;
@@ -537,7 +516,6 @@ input {
   transform: scale(0.9);
 }
 
-/* 고정수: 공 색으로 채우고 강조색 링을 두른다 */
 .grid__cell--include {
   color: #fff;
   border-color: transparent;
@@ -548,7 +526,6 @@ input {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
-/* 제외수: 색이 아니라 취소선으로도 구분되게 한다 */
 .grid__cell--exclude {
   color: var(--text-3);
   background: transparent;
@@ -767,11 +744,6 @@ input {
   gap: 2px;
 }
 
-/*
- * 이력의 동작 버튼은 항목마다 반복된다. 테두리를 두르면 화면이 버튼으로 도배된다.
- * 특히 '삭제'가 제일 눈에 띄면 안 된다 — 되돌릴 수 없는 동작이 가장 튀는 건 나쁘다.
- * 그래서 글자만 남기고, 누를 수 있는 크기는 여백으로 지킨다.
- */
 .history-item__actions .btn-mini,
 .history-item__actions .history-item__btn {
   background: transparent;
@@ -934,7 +906,6 @@ input {
   color: var(--text-2);
 }
 
-/* 1등만 금색. 나머지는 조용히. */
 .rank-badge--1 {
   background: rgba(227, 178, 60, 0.14);
   border-color: rgba(227, 178, 60, 0.55);
@@ -996,7 +967,6 @@ input {
   min-width: 0;
 }
 
-/* 겹치지 않은 번호는 뒤로 물린다 */
 .ball-wrap--miss {
   opacity: 0.28;
   filter: saturate(0.4);
@@ -1004,10 +974,6 @@ input {
 
 /* ── 출현 횟수 (막대) ────────────────────────────────── */
 
-/*
- * 색은 공(규격)이 이미 쓰고 있으므로, 크기는 단색 막대 하나로만 나타낸다.
- * 45개를 색으로 구분하려 들면 아무것도 안 보인다.
- */
 .freq-list {
   display: flex;
   flex-direction: column;
@@ -1052,7 +1018,6 @@ input {
   }
 }
 
-/* 되돌릴 수 없는 동작을 확인받는 줄 */
 .confirm-row {
   display: flex;
   align-items: center;
@@ -1064,4 +1029,54 @@ input {
   font-size: var(--fs-sm);
   color: var(--text-2);
   white-space: nowrap;
+}
+
+/* ── 공 등장 애니메이션 (framer-motion 대체) ─────────── */
+@keyframes ballPop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ball-pop {
+  display: flex;
+  min-width: 0;
+  opacity: 0;
+  animation: ballPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ── ErrorBoundary 폴백 ──────────────────────────────── */
+.error-boundary {
+  max-width: 440px;
+  margin: 48px auto;
+  padding: 24px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  text-align: center;
+}
+
+.error-boundary__title {
+  margin: 0 0 8px;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.error-boundary__desc {
+  margin: 0 0 16px;
+  font-size: var(--fs-md);
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.error-boundary__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
 }
