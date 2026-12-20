@@ -7,6 +7,7 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import './styles/global.css';
 import './styles/phase4.css';
 import './styles/phase5.css';
+import './styles/phase8.css';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root element');
