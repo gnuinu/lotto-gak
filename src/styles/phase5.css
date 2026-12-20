@@ -1,9 +1,26 @@
 /* ── 45개 공 유리 돔 추첨기 (DrawDrum) ───────────────── */
 .drum-card {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 12px 10px 10px;
+  gap: 10px;
+  padding: 12px 10px 12px;
+}
+
+.drum-card__skip-btn {
+  min-width: 168px;
+  padding: 8px 18px;
+  border-color: var(--accent-line);
+  color: var(--accent-hi);
+  font-weight: 700;
+}
+
+.drum-hint {
+  margin: 4px 0 6px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  text-align: center;
 }
 
 .drum-machine {
@@ -34,6 +51,15 @@
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.drum-machine--interactive .drum-machine__canvas {
+  touch-action: none;
+  cursor: grab;
+}
+
+.drum-machine--grabbing .drum-machine__canvas {
+  cursor: grabbing;
 }
 
 .drum-machine__overlay {

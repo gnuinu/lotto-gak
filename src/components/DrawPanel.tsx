@@ -114,6 +114,15 @@ export function DrawPanel() {
           onSkip={finishDraw}
           size="main"
         />
+        {isDrawing && (
+          <button
+            type="button"
+            className="btn drum-card__skip-btn"
+            onClick={finishDraw}
+          >
+            {t('drum.skipButton')}
+          </button>
+        )}
       </div>
 
       {failure && (

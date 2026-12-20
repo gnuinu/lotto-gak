@@ -4,8 +4,9 @@ export const DRUM_BALL_COUNT = 45;
 export const DEFAULT_DRUM_RADIUS = 122;
 export const DEFAULT_BALL_RADIUS = 11.2;
 export const SETTLE_SPEED_THRESHOLD = 3.0;
+export const MAX_THROW_SPEED = 780;
 const MAX_DT = 0.033;
-const MAX_SPEED = 520;
+const MAX_SPEED = 820;
 const FIXED_SETTLE_DT = 1 / 60;
 const SETTLE_SIM_STEPS = 300;
 
@@ -35,9 +36,9 @@ export interface DrumConfig {
 export const IDLE_DRUM_CONFIG: DrumConfig = {
   radius: DEFAULT_DRUM_RADIUS,
   ballRadius: DEFAULT_BALL_RADIUS,
-  gravity: 135,
-  airJetForce: 295,
-  swirlForce: 140,
+  gravity: 130,
+  airJetForce: 280,
+  swirlForce: 240,
   damping: 0.992,
   wallRestitution: 0.78,
   ballRestitution: 0.82,
@@ -46,9 +47,9 @@ export const IDLE_DRUM_CONFIG: DrumConfig = {
 export const BOOST_DRUM_CONFIG: DrumConfig = {
   radius: DEFAULT_DRUM_RADIUS,
   ballRadius: DEFAULT_BALL_RADIUS,
-  gravity: 110,
-  airJetForce: 690,
-  swirlForce: 340,
+  gravity: 105,
+  airJetForce: 640,
+  swirlForce: 480,
   damping: 0.994,
   wallRestitution: 0.86,
   ballRestitution: 0.88,
@@ -165,13 +166,78 @@ export function createDrumBalls(
   const rng = createRng(seed);
   const balls = createSettledBalls(config.radius, config.ballRadius, seed);
   for (const ball of balls) {
-    const speed = 70 + rng() * 140;
-    const dir = rng() * Math.PI * 2;
-    ball.vx = Math.cos(dir) * speed;
-    ball.vy = Math.sin(dir) * speed - 40;
-    ball.vAngle = (rng() - 0.5) * 4;
+    const dist = Math.hypot(ball.x, ball.y);
+    const tx = dist > 0.0001 ? -ball.y / dist : 1;
+    const ty = dist > 0.0001 ? ball.x / dist : 0;
+    const tangential = 90 + rng() * 110;
+    ball.vx = tx * tangential + (rng() - 0.5) * 60;
+    ball.vy = ty * tangential - 45 + (rng() - 0.5) * 40;
+    ball.vAngle = 2 + rng() * 3;
   }
   return balls;
+}
+
+/**
+ * Canvas 좌표계(+y 아래) 기준 평균 각운동량(x*vy - y*vx)을 반환한다.
+ * 양수(+)면 시계방향 회전, 음수(-)면 반시계방향 회전.
+ */
+export function averageAngularMomentum(balls: readonly DrumBall[]): number {
+  if (balls.length === 0) return 0;
+  let total = 0;
+  for (const ball of balls) {
+    total += ball.x * ball.vy - ball.y * ball.vx;
+  }
+  return total / balls.length;
+}
+
+/** 포인터 드래그/던지기 속도를 안전한 상한 내로 제한한다. */
+export function clampThrowVelocity(
+  vx: number,
+  vy: number,
+  maxSpeed: number = MAX_THROW_SPEED,
+): { vx: number; vy: number } {
+  const safeVx = Number.isFinite(vx) ? vx : 0;
+  const safeVy = Number.isFinite(vy) ? vy : 0;
+  const speed = Math.hypot(safeVx, safeVy);
+  if (speed <= maxSpeed || speed === 0) {
+    return { vx: safeVx, vy: safeVy };
+  }
+  const scale = maxSpeed / speed;
+  return { vx: safeVx * scale, vy: safeVy * scale };
+}
+
+/** 최근 포인터 속도 샘플을 지수이동평균(EMA)으로 부드럽게 보정한다. */
+export function smoothThrowVelocity(
+  prevVx: number,
+  prevVy: number,
+  sampleVx: number,
+  sampleVy: number,
+  alpha: number = 0.35,
+): { vx: number; vy: number } {
+  const a = Math.min(Math.max(Number.isFinite(alpha) ? alpha : 0.35, 0), 1);
+  return {
+    vx: prevVx * (1 - a) + sampleVx * a,
+    vy: prevVy * (1 - a) + sampleVy * a,
+  };
+}
+
+/** 주어진 드럼 좌표(중심 원점)에서 가장 가까운 공을 찾는다. */
+export function findClosestDrumBall(
+  balls: readonly DrumBall[],
+  x: number,
+  y: number,
+  hitPadding: number = 7,
+): DrumBall | null {
+  let closest: DrumBall | null = null;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (const ball of balls) {
+    const dist = Math.hypot(x - ball.x, y - ball.y);
+    if (dist <= ball.r + hitPadding && dist < bestDist) {
+      bestDist = dist;
+      closest = ball;
+    }
+  }
+  return closest;
 }
 
 /** 모든 공의 속도가 임계값 이하로 가라앉았는지 검사한다. */
@@ -290,15 +356,16 @@ function resolveCollisions(
 
 /**
  * 1프레임 물리 스텝을 진행한다 (배열 내부 값 갱신).
- * - airJetForce/swirlForce > 0: 중력 + 하단 에어제트 상승 힘 + 회전 소용돌이
+ * - airJetForce/swirlForce > 0: 중력 + 하단 에어제트 상승 힘 + 시계방향(-dy, +dx) 소용돌이
  * - airJetForce/swirlForce === 0: 위치 기반 동역학(PBD)으로 바닥에 자연스럽게 안착하고 속도가 0으로 수렴
- * - 원형 유리 드럼 벽면 탄성 충돌 + 공-공 탄성 충돌 및 위치 보정
+ * - grabbedBallId 가 지정된 공은 포인터가 잡고 있으므로 적분에서 제외하고 충돌 보정만 반영한다.
  */
 export function stepDrumPhysics(
   balls: DrumBall[],
   rawDt: number,
   config: DrumConfig = IDLE_DRUM_CONFIG,
   timeSec: number = 0,
+  grabbedBallId: number | null = null,
 ): void {
   const dt = Math.min(Math.max(Number.isFinite(rawDt) ? rawDt : 0, 0), MAX_DT);
   if (dt <= 0) return;
@@ -316,6 +383,8 @@ export function stepDrumPhysics(
 
   // 1) 힘 적분
   for (const ball of balls) {
+    if (grabbedBallId !== null && ball.id === grabbedBallId) continue;
+
     if (!Number.isFinite(ball.x) || !Number.isFinite(ball.y)) {
       ball.x = 0;
       ball.y = 0;
@@ -326,22 +395,25 @@ export function stepDrumPhysics(
     // 중력
     ball.vy += gravity * dt;
 
-    // 하단 에어제트: 공이 아래쪽에 모이면 좌우로 흔들리는 바람으로 위로 솟구치게 한다.
-    const distNorm = Math.hypot(ball.x, ball.y) / radius;
-    if (airJetForce > 0 && ball.y > radius * 0.08 && Math.abs(ball.x) < radius * 0.62) {
-      const centerFactor = 1 - Math.abs(ball.x) / (radius * 0.62);
+    // 하단 에어제트: 공이 아래쪽에 모이면 위로 띄우고, 좌측 하단에서는 시계방향 흐름을 보조한다.
+    const dist = Math.hypot(ball.x, ball.y);
+    const distNorm = dist / radius;
+    if (airJetForce > 0 && ball.y > radius * 0.08 && Math.abs(ball.x) < radius * 0.65) {
+      const centerFactor = 1 - Math.abs(ball.x) / (radius * 0.65);
       const depthFactor = Math.min(1, (ball.y - radius * 0.08) / (radius * 0.65));
-      const gust = 0.72 + 0.28 * Math.sin(timeSec * 7.5 + ball.id * 0.7);
+      const gust = 0.78 + 0.22 * Math.sin(timeSec * 7.2 + ball.id * 0.7);
       ball.vy -= airJetForce * centerFactor * (0.45 + 0.55 * depthFactor) * gust * dt;
-      ball.vx += Math.sin(timeSec * 5.2 + ball.id * 1.1) * airJetForce * 0.16 * centerFactor * dt;
+      // 시계방향 하단 흐름 보조 (하단에서는 왼쪽으로, 좌측에서는 위로)
+      ball.vx -= airJetForce * 0.14 * centerFactor * depthFactor * dt;
     }
 
-    // 원주 방향 소용돌이 힘 (공이 바닥이나 중앙에 뭉치지 않고 고르게 회전)
-    if (swirlForce > 0 && distNorm > 0.12) {
-      const invLen = 1 / Math.hypot(ball.x, ball.y);
+    // Canvas 좌표계(+y 아래) 기준 시계방향 접선 벡터 (-dy, +dx) 소용돌이 힘
+    if (swirlForce > 0 && distNorm > 0.08) {
+      const invLen = 1 / dist;
       const tx = -ball.y * invLen;
       const ty = ball.x * invLen;
-      const swirlScale = Math.min(1, distNorm) * (0.75 + 0.25 * Math.cos(timeSec * 2.1));
+      const radialFactor = 0.45 + 0.55 * Math.min(1, distNorm);
+      const swirlScale = radialFactor * (0.85 + 0.15 * Math.cos(timeSec * 2.0));
       ball.vx += tx * swirlForce * swirlScale * dt;
       ball.vy += ty * swirlForce * swirlScale * dt;
     }
@@ -364,6 +436,7 @@ export function stepDrumPhysics(
     const invDt = 1 / dt;
     for (let i = 0; i < balls.length; i += 1) {
       const b = balls[i];
+      if (grabbedBallId !== null && b.id === grabbedBallId) continue;
       b.vx = (b.x - prevX[i]) * invDt * 0.94;
       b.vy = (b.y - prevY[i]) * invDt * 0.94;
       clampSpeed(b);
@@ -373,15 +446,19 @@ export function stepDrumPhysics(
   }
 }
 
-/** 부스트(추첨 중) 순간 모든 공에 에너지를 불어넣는다. */
+/** 부스트(추첨 중) 순간 모든 공에 시계방향 회전과 상승 에너지를 불어넣는다. */
 export function impulseDrumBalls(balls: DrumBall[], seed: number = Date.now()): void {
   const rng = createRng(seed);
   for (const ball of balls) {
+    const dist = Math.hypot(ball.x, ball.y);
+    const tx = dist > 0.0001 ? -ball.y / dist : 1;
+    const ty = dist > 0.0001 ? ball.x / dist : 0;
+    const cwBoost = 190 + rng() * 190;
     const angle = rng() * Math.PI * 2;
-    const mag = 160 + rng() * 240;
-    ball.vx += Math.cos(angle) * mag;
-    ball.vy -= 140 + rng() * 210;
-    ball.vAngle += (rng() - 0.5) * 8;
+    const jitter = 60 + rng() * 110;
+    ball.vx += tx * cwBoost + Math.cos(angle) * jitter;
+    ball.vy += ty * cwBoost - (90 + rng() * 130);
+    ball.vAngle += 2.5 + rng() * 4.5;
     clampSpeed(ball);
   }
 }

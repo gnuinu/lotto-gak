@@ -6,12 +6,17 @@ import {
   DEFAULT_DRUM_RADIUS,
   DRUM_BALL_COUNT,
   IDLE_DRUM_CONFIG,
+  MAX_THROW_SPEED,
   SETTLE_DRUM_CONFIG,
+  averageAngularMomentum,
+  clampThrowVelocity,
   createDrumBalls,
   createSettledBalls,
   createStaticDrumBalls,
+  findClosestDrumBall,
   impulseDrumBalls,
   isDrumSettled,
+  smoothThrowVelocity,
   stepDrumPhysics,
 } from './drumPhysics.ts';
 
@@ -65,13 +70,22 @@ describe('drumPhysics', () => {
     }
   });
 
-  it('BOOST 모드와 임펄스 적용 후에도 발산하지 않고 활발히 움직인다', () => {
+  it('BOOST 모드와 임펄스 적용 시 평균 각운동량이 시계방향(x*vy - y*vx > 0)을 유지한다', () => {
     const balls = createDrumBalls(BOOST_DRUM_CONFIG, 99);
     impulseDrumBalls(balls, 123);
 
+    let angularSum = 0;
+    let samples = 0;
     for (let step = 0; step < 120; step += 1) {
-      stepDrumPhysics(balls, 0.05, BOOST_DRUM_CONFIG, step * 0.016);
+      stepDrumPhysics(balls, 0.016, BOOST_DRUM_CONFIG, step * 0.016);
+      if (step >= 20) {
+        angularSum += averageAngularMomentum(balls);
+        samples += 1;
+      }
     }
+
+    const avgMomentum = angularSum / samples;
+    expect(avgMomentum).toBeGreaterThan(0);
 
     let movingCount = 0;
     const maxCenter = BOOST_DRUM_CONFIG.radius - BOOST_DRUM_CONFIG.ballRadius + 0.5;
@@ -96,5 +110,19 @@ describe('drumPhysics', () => {
       stepDrumPhysics(balls, 1 / 60, SETTLE_DRUM_CONFIG, step / 60);
     }
     expect(isDrumSettled(balls, 6)).toBe(true);
+  });
+
+  it('드래그/던지기 속도 클램프·EMA 보정·최근접 공 탐색이 안전하게 동작한다', () => {
+    const clamped = clampThrowVelocity(1200, -1600, MAX_THROW_SPEED);
+    expect(Math.hypot(clamped.vx, clamped.vy)).toBeCloseTo(MAX_THROW_SPEED, 3);
+    expect(clampThrowVelocity(Number.NaN, 100)).toEqual({ vx: 0, vy: 100 });
+
+    const smoothed = smoothThrowVelocity(0, 0, 200, -100, 0.5);
+    expect(smoothed).toEqual({ vx: 100, vy: -50 });
+
+    const balls = createSettledBalls(DEFAULT_DRUM_RADIUS, DEFAULT_BALL_RADIUS, 20261220);
+    const target = balls[10];
+    expect(findClosestDrumBall(balls, target.x + 1, target.y - 1)?.id).toBe(target.id);
+    expect(findClosestDrumBall(balls, 0, -DEFAULT_DRUM_RADIUS + 2, 0)).toBeNull();
   });
 });
