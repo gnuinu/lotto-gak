@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { LOCALES, MESSAGES, detectLocale, interpolate, translate } from './index.ts';
+import {
+  LOCALES,
+  MESSAGES,
+  detectLocale,
+  interpolate,
+  translate,
+  useI18n,
+} from './index.ts';
 
 function extractPlaceholders(text: string): string[] {
   const matches = text.matchAll(/\{(\w+)(?:,[^}]*)?\}/g);
@@ -26,6 +33,56 @@ describe('detectLocale', () => {
   it('지원하지 않는 브라우저 언어는 ko 기본값으로 떨어진다', () => {
     expect(detectLocale(null, ['de-DE', 'fr-FR'], 'es-ES')).toBe('ko');
     expect(detectLocale(null, [], undefined)).toBe('ko');
+  });
+});
+
+describe('useI18n reactivity', () => {
+  it('setLocale 호출 시 t 함수 참조가 갱신되고 ko -> ja -> en -> zh 번역이 즉시 반영된다', () => {
+    const store = useI18n.getState();
+
+    const expected: Record<
+      (typeof LOCALES)[number],
+      { title: string; cta: string; drawTab: string }
+    > = {
+      ko: { title: '당첨각', cta: '시작하기', drawTab: '추첨' },
+      ja: { title: '当選角', cta: 'はじめる', drawTab: '抽選' },
+      en: { title: 'Dangcheomgak', cta: 'Get Started', drawTab: 'Draw' },
+      zh: { title: '中奖阁', cta: '开始使用', drawTab: '选号' },
+    };
+
+    const order: (typeof LOCALES)[number][] = ['ko', 'ja', 'en', 'zh'];
+    let prevT = useI18n.getState().t;
+
+    // 시작 상태를 먼저 ko가 아닌 상태로 두어 모든 전이가 실제 변경되도록 보장
+    store.setLocale('en');
+    prevT = useI18n.getState().t;
+
+    for (const locale of order) {
+      let notified = false;
+      const unsub = useI18n.subscribe((state) => {
+        if (state.t !== prevT) notified = true;
+      });
+
+      useI18n.getState().setLocale(locale);
+      unsub();
+
+      const nextState = useI18n.getState();
+      expect(nextState.locale).toBe(locale);
+      expect(nextState.t).not.toBe(prevT);
+      expect(notified).toBe(true);
+      expect(nextState.t('app.title')).toBe(expected[locale].title);
+      expect(nextState.t('landing.startCta')).toBe(expected[locale].cta);
+      expect(nextState.t('tabs.draw')).toBe(expected[locale].drawTab);
+      prevT = nextState.t;
+    }
+
+    // direct setState({ locale }) 호출 시에도 t 함수 참조가 갱신되어야 한다
+    useI18n.setState({ locale: 'ja' });
+    expect(useI18n.getState().t).not.toBe(prevT);
+    expect(useI18n.getState().t('app.title')).toBe('当選角');
+
+    // 다른 테스트를 위해 ko 로 복원
+    useI18n.getState().setLocale('ko');
   });
 });
 

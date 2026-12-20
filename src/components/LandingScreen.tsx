@@ -36,7 +36,7 @@ export function LandingScreen({ onStart }: Props) {
           <h1 className="landing__headline">{t('landing.headline')}</h1>
           <p className="landing__subcopy">{t('landing.subcopy')}</p>
 
-          <DrawDrum size="compact" />
+          <DrawDrum size="compact" introMixMs={1800} />
 
           <button type="button" className="btn--primary landing__cta" onClick={onStart}>
             {t('landing.startCta')}

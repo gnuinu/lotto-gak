@@ -96,24 +96,44 @@ interface I18nState {
   t: (key: MessageKey, params?: TranslateParams) => string;
 }
 
+/**
+ * 로케일에 바인딩된 새 `t` 함수 참조를 생성한다.
+ * `useI18n((s) => s.t)`만 구독하는 컴포넌트도 Zustand의 Object.is 비교를 통과해 즉시 리렌더된다.
+ */
+function makeT(locale: Locale): I18nState['t'] {
+  return (key, params) => translate(locale, key, params);
+}
+
 const initialLocale = readInitialLocale();
 applyLocaleToDom(initialLocale);
 
 export const useI18n = create<I18nState>()((set, get) => ({
   locale: initialLocale,
+  t: makeT(initialLocale),
 
   setLocale: (locale) => {
-    applyLocaleToDom(locale);
     try {
       localStorage.setItem(LOCALE_KEY, locale);
     } catch {
       // 저장 실패 무시
     }
-    set({ locale });
+    if (get().locale === locale) {
+      applyLocaleToDom(locale);
+      return;
+    }
+    set({ locale, t: makeT(locale) });
   },
-
-  t: (key, params) => translate(get().locale, key, params),
 }));
+
+// DOM 속성/메타 동기화 및 setState({ locale }) 직접 호출 시에도 t 참조가 갱신되도록 보장
+useI18n.subscribe((state, prev) => {
+  if (state.locale !== prev.locale) {
+    applyLocaleToDom(state.locale);
+    if (state.t === prev.t) {
+      useI18n.setState({ t: makeT(state.locale) });
+    }
+  }
+});
 
 export { LOCALES, LOCALE_LABELS, HTML_LANG, type Locale, type Messages } from './types.ts';
 export { MESSAGES } from './messages.ts';
