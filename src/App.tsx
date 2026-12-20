@@ -1,23 +1,37 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { BottomBar } from './components/BottomBar.tsx';
+import { ControlsBar } from './components/ControlsBar.tsx';
 import { DrawPanel } from './components/DrawPanel.tsx';
 import { FilterPanel } from './components/FilterPanel.tsx';
 import { HistoryPanel } from './components/HistoryPanel.tsx';
-import { CloseIcon, MoonIcon, SunIcon } from './components/Icons.tsx';
+import { CloseIcon } from './components/Icons.tsx';
+import { LandingScreen } from './components/LandingScreen.tsx';
 import { Tabs, tabButtonId, tabPanelId } from './components/Tabs.tsx';
 import { WinPanel } from './components/WinPanel.tsx';
+import { useI18n } from './i18n/index.ts';
+import { parseSeedShareHash } from './lib/export.ts';
 import { useLottoStore, type TabId } from './store/useLottoStore.ts';
 import { initThemeListener, useTheme } from './store/useTheme.ts';
 
+function hasSeedDeepLink(): boolean {
+  if (typeof window === 'undefined') return false;
+  return parseSeedShareHash(window.location.hash) !== null;
+}
+
 export function App() {
+  const [showLanding, setShowLanding] = useState<boolean>(() => !hasSeedDeepLink());
   const tab = useLottoStore((s) => s.tab);
   const notice = useLottoStore((s) => s.notice);
   const dismissNotice = useLottoStore((s) => s.dismissNotice);
   const resolvedTheme = useTheme((s) => s.resolved);
-  const toggleTheme = useTheme((s) => s.toggle);
+  const t = useI18n((s) => s.t);
 
   useEffect(() => initThemeListener(), []);
+
+  if (showLanding) {
+    return <LandingScreen onStart={() => setShowLanding(false)} />;
+  }
 
   const logoSrc = `${import.meta.env.BASE_URL}assets/logo-${resolvedTheme}.svg`;
   const heroBgUrl = `url("${import.meta.env.BASE_URL}assets/hero-bg-${resolvedTheme}.svg")`;
@@ -25,28 +39,26 @@ export function App() {
   return (
     <div className="app" style={{ backgroundImage: heroBgUrl }}>
       <header className="app__header">
-        <div className="app__brand">
-          <img
-            src={logoSrc}
-            alt="당첨각 로고"
-            className="app__logo"
-            width={32}
-            height={32}
-          />
-          <div className="app__titles">
-            <h1 className="app__title">당첨각</h1>
-            <p className="app__subtitle">로또 6/45 번호 생성기</p>
-          </div>
-        </div>
         <button
           type="button"
-          className="theme-toggle"
-          onClick={toggleTheme}
-          aria-label={resolvedTheme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
-          title={resolvedTheme === 'dark' ? '라이트 모드' : '다크 모드'}
+          className="app__brand app__brand--button"
+          onClick={() => setShowLanding(true)}
+          aria-label={t('app.backToHome')}
+          title={t('app.backToHome')}
         >
-          {resolvedTheme === 'dark' ? <SunIcon size={18} /> : <MoonIcon size={18} />}
+          <img
+            src={logoSrc}
+            alt={t('app.logoAlt')}
+            className="app__logo"
+            width={30}
+            height={30}
+          />
+          <div className="app__titles">
+            <h1 className="app__title">{t('app.title')}</h1>
+            <p className="app__subtitle">{t('app.subtitle')}</p>
+          </div>
         </button>
+        <ControlsBar compact />
       </header>
 
       <Tabs />
@@ -58,7 +70,7 @@ export function App() {
             <button
               type="button"
               className="notice__close"
-              aria-label="안내 닫기"
+              aria-label={t('app.dismissNotice')}
               onClick={dismissNotice}
             >
               <CloseIcon size={16} />
@@ -85,9 +97,6 @@ export function App() {
   );
 }
 
-/**
- * 탭 하나에 대응하는 패널. 선택되지 않은 패널은 렌더하지 않는다.
- */
 function Panel({
   id,
   active,
