@@ -1,15 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect width="64" height="64" rx="14" fill="#0E1420" />
-  <circle cx="32" cy="32" r="19" fill="#FBC400" />
-  <text
-    x="32"
-    y="41"
-    font-family="Helvetica, Arial, sans-serif"
-    font-size="24"
-    font-weight="bold"
-    text-anchor="middle"
-    fill="#0E1420"
-  >
-    각
-  </text>
+  <style>
+    .bg { fill: #101318; }
+    .ring { stroke: #6a5ce8; }
+    .ball-top { stop-color: #ffe066; }
+    .ball-mid { stop-color: #fbc400; }
+    .ball-bot { stop-color: #c99200; }
+    .mark { fill: #101318; }
+    @media (prefers-color-scheme: light) {
+      .bg { fill: #ffffff; }
+      .ring { stroke: #5b4ce0; }
+      .mark { fill: #1c1f26; }
+    }
+  </style>
+  <defs>
+    <radialGradient id="ballGrad" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" class="ball-top" />
+      <stop offset="55%" class="ball-mid" />
+      <stop offset="100%" class="ball-bot" />
+    </radialGradient>
+  </defs>
+  <rect class="bg" width="64" height="64" rx="16" />
+  <rect class="ring" x="2" y="2" width="60" height="60" rx="14" fill="none" stroke-width="2" stroke-opacity="0.35" />
+  <circle cx="32" cy="32" r="20" fill="url(#ballGrad)" />
+  <ellipse cx="26" cy="22" rx="7" ry="4" fill="#ffffff" fill-opacity="0.45" transform="rotate(-24 26 22)" />
+  <path class="mark" d="M23 26h18v4h-7v3h5v3h-5v8h-4v-8h-5v-3h5v-3h-7v-4Z" />
 </svg>
