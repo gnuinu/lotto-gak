@@ -1,4 +1,5 @@
 import type { Ball, OfficialDraw } from '../domain/index.ts';
+import { useI18n } from '../i18n/index.ts';
 import { BallView } from './BallView.tsx';
 
 interface Props {
@@ -6,8 +7,8 @@ interface Props {
   size?: 'md' | 'sm';
 }
 
-/** 한 회차의 당첨 번호 6개 + 보너스 번호. */
 export function WinningNumbers({ draw, size = 'md' }: Props) {
+  const t = useI18n((s) => s.t);
   return (
     <div className="winning">
       <div className="winning__main">
@@ -20,7 +21,7 @@ export function WinningNumbers({ draw, size = 'md' }: Props) {
       </span>
       <div className="winning__bonus">
         <BallView n={draw.bonus} size={size} />
-        <span className="winning__bonus-label">보너스</span>
+        <span className="winning__bonus-label">{t('win.bonus')}</span>
       </div>
     </div>
   );
