@@ -7,7 +7,7 @@ export const SETTLE_SPEED_THRESHOLD = 3.0;
 const MAX_DT = 0.033;
 const MAX_SPEED = 520;
 const FIXED_SETTLE_DT = 1 / 60;
-const SETTLE_SIM_STEPS = 420;
+const SETTLE_SIM_STEPS = 300;
 
 export interface DrumBall {
   id: number;
@@ -54,16 +54,16 @@ export const BOOST_DRUM_CONFIG: DrumConfig = {
   ballRestitution: 0.88,
 };
 
-/** 에어제트 없이 중력과 강한 감쇠로 바닥에 자연스럽게 가라앉는 설정 */
+/** 에어제트 없이 중력과 위치 기반(PBD) 감쇠로 바닥에 자연스럽게 가라앉는 설정 */
 export const SETTLE_DRUM_CONFIG: DrumConfig = {
   radius: DEFAULT_DRUM_RADIUS,
   ballRadius: DEFAULT_BALL_RADIUS,
   gravity: 480,
   airJetForce: 0,
   swirlForce: 0,
-  damping: 0.935,
-  wallRestitution: 0.2,
-  ballRestitution: 0.14,
+  damping: 0.96,
+  wallRestitution: 0.15,
+  ballRestitution: 0.1,
 };
 
 /** 테스트 가능한 결정적 PRNG (mulberry32) */
@@ -80,7 +80,7 @@ function createRng(seed: number): () => number {
 
 /**
  * 결정적 시드로 1~45번 공을 드럼 내부 상단~중앙에 흩뿌려 놓은 뒤
- * 에어제트 0 + 중력·충돌·강한 감쇠 스텝을 충분히 돌려
+ * 에어제트 0 + 중력·충돌·PBD 감쇠 스텝을 충분히 돌려
  * 바닥에 차곡차곡 자연스럽게 쌓인 정적 좌표를 만든다.
  */
 export function createSettledBalls(
@@ -140,7 +140,7 @@ export function createSettledBalls(
   }
 
   // 마지막 위치 보정 패스로 겹침과 경계 이탈을 완전히 제거
-  resolveCollisions(balls, settleConfig, 6, true);
+  resolveCollisions(balls, settleConfig, 12, true);
   balls.sort((a, b) => a.id - b.id);
   freezeDrumBalls(balls);
   return balls;
@@ -240,7 +240,7 @@ function resolveCollisions(
         const nx = dist > 0.0001 ? dx / dist : Math.cos(i + j);
         const ny = dist > 0.0001 ? dy / dist : Math.sin(i + j);
 
-        const overlap = (minDist - dist) * 0.52;
+        const overlap = (minDist - dist) * 0.5;
         a.x -= nx * overlap;
         a.y -= ny * overlap;
         b.x += nx * overlap;
@@ -291,7 +291,7 @@ function resolveCollisions(
 /**
  * 1프레임 물리 스텝을 진행한다 (배열 내부 값 갱신).
  * - airJetForce/swirlForce > 0: 중력 + 하단 에어제트 상승 힘 + 회전 소용돌이
- * - airJetForce/swirlForce === 0: 중력 + 강한 감쇠로 자연스럽게 바닥에 가라앉힘
+ * - airJetForce/swirlForce === 0: 위치 기반 동역학(PBD)으로 바닥에 자연스럽게 안착하고 속도가 0으로 수렴
  * - 원형 유리 드럼 벽면 탄성 충돌 + 공-공 탄성 충돌 및 위치 보정
  */
 export function stepDrumPhysics(
@@ -311,6 +311,8 @@ export function stepDrumPhysics(
     damping,
   } = config;
   const isSettling = airJetForce === 0 && swirlForce === 0;
+  const prevX = isSettling ? balls.map((b) => b.x) : null;
+  const prevY = isSettling ? balls.map((b) => b.y) : null;
 
   // 1) 힘 적분
   for (const ball of balls) {
@@ -355,8 +357,20 @@ export function stepDrumPhysics(
     ball.vAngle *= isSettling ? 0.9 : 0.99;
   }
 
-  // 2) 충돌 및 위치 보정 (안착 모드에서는 3회 반복해 겹침 없이 단단히 쌓음)
-  resolveCollisions(balls, config, isSettling ? 3 : 1);
+  // 2) 충돌 및 위치 보정
+  if (isSettling && prevX && prevY) {
+    // PBD 안착: 실제 이동량으로 속도를 갱신하므로 바닥에 막힌 공은 자연스럽게 0으로 수렴한다.
+    resolveCollisions(balls, config, 5, true);
+    const invDt = 1 / dt;
+    for (let i = 0; i < balls.length; i += 1) {
+      const b = balls[i];
+      b.vx = (b.x - prevX[i]) * invDt * 0.94;
+      b.vy = (b.y - prevY[i]) * invDt * 0.94;
+      clampSpeed(b);
+    }
+  } else {
+    resolveCollisions(balls, config, 1, false);
+  }
 }
 
 /** 부스트(추첨 중) 순간 모든 공에 에너지를 불어넣는다. */
