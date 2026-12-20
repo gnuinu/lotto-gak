@@ -1,10 +1,12 @@
 import { useState } from 'react';
 
+import { exportHistoryCsv, exportHistoryJson } from '../lib/export.ts';
 import { formatDateTime, formatResultText } from '../lib/format.ts';
 import { shareOrCopy } from '../lib/share.ts';
 import { HISTORY_LIMIT } from '../lib/storage.ts';
 import { useLottoStore } from '../store/useLottoStore.ts';
 import { BallView } from './BallView.tsx';
+import { CopyIcon, DownloadIcon, TrashIcon } from './Icons.tsx';
 
 export function HistoryPanel() {
   const history = useLottoStore((s) => s.history);
@@ -29,37 +31,54 @@ export function HistoryPanel() {
         <span className="toolbar__count">
           최근 {history.length}건 · 최대 {HISTORY_LIMIT}건
         </span>
-        {/* 되돌릴 수 없는 동작이므로 한 번 더 묻는다. */}
-        {confirming ? (
-          <span className="confirm-row">
-            <span className="confirm-row__text">모두 지울까요?</span>
-            <button
-              type="button"
-              className="btn-mini btn-mini--danger"
-              onClick={() => {
-                clearHistory();
-                setConfirming(false);
-              }}
-            >
-              삭제
-            </button>
-            <button
-              type="button"
-              className="btn-mini"
-              onClick={() => setConfirming(false)}
-            >
-              취소
-            </button>
-          </span>
-        ) : (
+        <div className="toolbar__actions">
           <button
             type="button"
             className="btn-mini"
-            onClick={() => setConfirming(true)}
+            onClick={() => exportHistoryJson(history)}
           >
-            전체 삭제
+            <DownloadIcon size={14} />
+            JSON
           </button>
-        )}
+          <button
+            type="button"
+            className="btn-mini"
+            onClick={() => exportHistoryCsv(history)}
+          >
+            <DownloadIcon size={14} />
+            CSV
+          </button>
+          {confirming ? (
+            <span className="confirm-row">
+              <span className="confirm-row__text">모두 지울까요?</span>
+              <button
+                type="button"
+                className="btn-mini btn-mini--danger"
+                onClick={() => {
+                  clearHistory();
+                  setConfirming(false);
+                }}
+              >
+                삭제
+              </button>
+              <button
+                type="button"
+                className="btn-mini"
+                onClick={() => setConfirming(false)}
+              >
+                취소
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="btn-mini"
+              onClick={() => setConfirming(true)}
+            >
+              전체 삭제
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="card">
@@ -81,10 +100,12 @@ export function HistoryPanel() {
                 <button
                   type="button"
                   className="btn-mini"
+                  aria-label="이 이력 복사"
                   onClick={() => {
                     void shareOrCopy(formatResultText(entry.result));
                   }}
                 >
+                  <CopyIcon size={14} />
                   복사
                 </button>
                 <button
@@ -93,6 +114,7 @@ export function HistoryPanel() {
                   aria-label="이 이력 삭제"
                   onClick={() => removeHistoryEntry(entry.id)}
                 >
+                  <TrashIcon size={14} />
                   삭제
                 </button>
               </span>
