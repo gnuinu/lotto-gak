@@ -79,3 +79,20 @@
     height: 26px;
   }
 }
+
+/* www.gnuinu.com 홈으로 가는 표시 */
+.landing__home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  margin: -6px -8px -6px -10px;
+}
+
+@media (max-width: 350px) {
+  .landing__header .app__logo {
+    display: none;
+  }
+}

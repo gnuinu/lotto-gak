@@ -3,6 +3,7 @@ import { useMotion } from '../store/useMotion.ts';
 import { useTheme } from '../store/useTheme.ts';
 import { ControlsBar } from './ControlsBar.tsx';
 import { DrawDrum } from './DrawDrum.tsx';
+import { HomeLink } from './HomeLink.tsx';
 import { BarChartIcon, HistoryIcon, SparkleIcon } from './Icons.tsx';
 
 interface Props {
@@ -20,6 +21,7 @@ export function LandingScreen({ onStart }: Props) {
     <div className="app landing" style={{ backgroundImage: heroBgUrl }}>
       <header className="landing__header">
         <div className="app__brand">
+          <HomeLink className="landing__home" />
           <img
             src={logoSrc}
             alt={t('app.logoAlt')}
