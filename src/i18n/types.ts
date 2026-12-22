@@ -36,10 +36,11 @@ export interface Messages {
   'controls.languageLabel': string;
 
   // Landing
-  'landing.badge': string;
   'landing.headline': string;
   'landing.subcopy': string;
   'landing.startCta': string;
+  'landing.latest': string;
+  'landing.latestMore': string;
   'landing.feature1Title': string;
   'landing.feature1Desc': string;
   'landing.feature2Title': string;

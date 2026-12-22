@@ -50,13 +50,13 @@
   --r-lg: 18px;
   --r-full: 999px;
 
-  --fs-xs: 11px;
-  --fs-sm: 12px;
-  --fs-md: 13px;
-  --fs-base: 14px;
-  --fs-lg: 16px;
-  --fs-xl: 20px;
-  --fs-2xl: 25px;
+  --fs-xs: 13px;
+  --fs-sm: 14px;
+  --fs-md: 15px;
+  --fs-base: 16px;
+  --fs-lg: 17px;
+  --fs-xl: 21px;
+  --fs-2xl: 26px;
 
   --bottom-bar-h: 132px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -160,9 +160,6 @@ input {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-repeat: no-repeat;
-  background-position: top center;
-  background-size: 100% 320px;
 }
 
 .app__header {
@@ -998,7 +995,7 @@ input {
 }
 
 .winning__bonus-label {
-  font-size: 9.5px;
+  font-size: var(--fs-xs);
   color: var(--text-3);
 }
 

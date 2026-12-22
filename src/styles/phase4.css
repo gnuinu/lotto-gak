@@ -20,33 +20,21 @@
   flex-shrink: 0;
 }
 
-.lang-switch {
-  display: inline-flex;
-  align-items: center;
+.lang-select {
+  height: 36px;
+  padding: 0 6px 0 10px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-2);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r-full);
-  padding: 2px;
-}
-
-.lang-switch__btn {
-  padding: 3px 6px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--text-3);
-  border-radius: var(--r-full);
-  line-height: 1.2;
-}
-
-.lang-switch__btn[aria-pressed='true'] {
-  background: var(--accent);
-  color: #fff;
 }
 
 .icon-toggle {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -63,10 +51,6 @@
 }
 
 /* ── 표지 화면 (LandingScreen) ───────────────────────── */
-.landing {
-  justify-content: space-between;
-}
-
 .landing__header {
   display: flex;
   align-items: center;
@@ -75,195 +59,118 @@
   padding: 16px 16px 8px;
 }
 
-.landing__brand-name {
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text);
-  white-space: nowrap;
-}
-
 .landing__main {
-  padding: 12px 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
   flex: 1;
+  padding: 16px 20px 28px;
+  display: grid;
+  gap: 16px;
 }
 
 .landing__hero {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
   text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.landing__badge {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: var(--r-full);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-line);
-  color: var(--accent-hi);
-  font-size: var(--fs-xs);
-  font-weight: 600;
 }
 
 .landing__headline {
-  margin: 4px 0 0;
-  font-size: 24px;
+  margin: 0 0 10px;
+  font-size: clamp(30px, 8.4vw, 46px);
   font-weight: 800;
-  line-height: 1.28;
-  letter-spacing: -0.03em;
-  color: var(--text);
-  max-width: 360px;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
 }
 
 .landing__subcopy {
   margin: 0;
-  font-size: var(--fs-md);
+  max-width: 34em;
   color: var(--text-2);
-  line-height: 1.5;
-  max-width: 340px;
+  line-height: 1.6;
+  text-wrap: pretty;
 }
 
 .landing__cta {
-  margin-top: 4px;
-  max-width: 320px;
+  margin-top: 18px;
 }
 
-.landing__features {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.landing__drum {
+  width: min(84vw, 340px);
 }
 
-.feature-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px;
+.latest {
+  padding: 18px 20px 6px;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  box-shadow: var(--card-shadow);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
 }
-
-.feature-card__icon {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--r-sm);
-  background: var(--accent-soft);
-  color: var(--accent-hi);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+.latest--loading {
+  min-height: 190px;
 }
-
-.feature-card__title {
-  margin: 0 0 3px;
-  font-size: var(--fs-base);
-  font-weight: 700;
-  color: var(--text);
+.latest__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-bottom: 14px;
 }
-
-.feature-card__desc {
+.latest__head h2 {
   margin: 0;
+  font-size: var(--fs-lg);
+  letter-spacing: -0.02em;
+}
+.latest__head span {
   font-size: var(--fs-sm);
-  line-height: 1.45;
+  color: var(--text-3);
+}
+.latest__more {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  font-weight: 600;
+  color: var(--accent-hi);
+}
+
+.landing__links {
+  display: grid;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.landing-link {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  text-align: left;
+}
+.landing-link + .landing-link {
+  border-top: 1px solid var(--line-soft);
+}
+.landing-link:hover {
+  background: var(--surface-2);
+}
+.landing-link:focus-visible {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: -2px;
+}
+.landing-link svg {
+  flex-shrink: 0;
+  color: var(--accent-hi);
+}
+.landing-link b,
+.landing-link span span {
+  display: block;
+}
+.landing-link span span {
+  font-size: var(--fs-sm);
   color: var(--text-2);
 }
 
 .landing__footer {
-  padding: 8px 18px calc(18px + var(--safe-bottom));
-}
-
-/* ── 움직이는 로또 공 드럼 무대 ─────────────────────── */
-.drum-stage {
-  position: relative;
-  width: 240px;
-  height: 196px;
-  margin: 6px auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.drum-stage__ring {
-  position: absolute;
-  width: 196px;
-  height: 196px;
-  color: var(--line);
-  animation: drumSpin 26s linear infinite;
-}
-
-.drum-ball {
-  position: absolute;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-weight: 800;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-  background-image: var(--ball-overlay);
-  box-shadow: var(--ball-shadow);
-  text-shadow: var(--ball-text-shadow);
-  will-change: transform;
-}
-
-.drum-ball--1 { left: 26px;  top: 72px;  animation: ballBounceA 3.2s ease-in-out infinite; }
-.drum-ball--2 { left: 68px;  top: 26px;  animation: ballBounceB 3.6s ease-in-out infinite -0.6s; }
-.drum-ball--3 { left: 126px; top: 30px;  animation: ballBounceC 3.1s ease-in-out infinite -1.2s; }
-.drum-ball--4 { left: 168px; top: 76px;  animation: ballBounceA 3.8s ease-in-out infinite -1.8s; }
-.drum-ball--5 { left: 132px; top: 126px; animation: ballBounceB 3.4s ease-in-out infinite -0.9s; }
-.drum-ball--6 { left: 68px;  top: 126px; animation: ballBounceC 3.5s ease-in-out infinite -2.1s; }
-.drum-ball--7 { left: 98px;  top: 76px;  width: 48px; height: 48px; font-size: 17px; animation: ballCenterPop 2.8s ease-in-out infinite; }
-
-@keyframes drumSpin {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-
-@keyframes ballBounceA {
-  0%, 100% { transform: translate(0, 0) rotate(0deg); }
-  50%      { transform: translate(8px, -16px) rotate(14deg); }
-}
-
-@keyframes ballBounceB {
-  0%, 100% { transform: translate(0, 0) rotate(0deg); }
-  50%      { transform: translate(-10px, 14px) rotate(-16deg); }
-}
-
-@keyframes ballBounceC {
-  0%, 100% { transform: translate(0, 0) rotate(0deg); }
-  50%      { transform: translate(9px, 12px) rotate(12deg); }
-}
-
-@keyframes ballCenterPop {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50%      { transform: translateY(-10px) scale(1.06); }
-}
-
-/* ── 애니메이션 끄기 모드 (data-motion="off") ────────── */
-html[data-motion='off'] *,
-html[data-motion='off'] *::before,
-html[data-motion='off'] *::after {
-  animation: none !important;
-  transition: none !important;
-}
-
-html[data-motion='off'] .ball-pop {
-  opacity: 1 !important;
-  transform: none !important;
-}
-
-html[data-motion='off'] .drum-ball,
-html[data-motion='off'] .drum-stage__ring {
-  transform: none !important;
+  padding: 0 20px calc(18px + var(--safe-bottom));
 }

@@ -1,4 +1,4 @@
-import { LOCALES, LOCALE_LABELS, useI18n } from '../i18n/index.ts';
+import { LOCALES, LOCALE_LABELS, useI18n, type Locale } from '../i18n/index.ts';
 import { useMotion } from '../store/useMotion.ts';
 import { useSound } from '../store/useSound.ts';
 import { useTheme } from '../store/useTheme.ts';
@@ -32,19 +32,18 @@ export function ControlsBar({ compact = false }: Props) {
 
   return (
     <div className={`controls-bar${compact ? ' controls-bar--compact' : ''}`}>
-      <div className="lang-switch" role="group" aria-label={t('controls.languageLabel')}>
+      <select
+        className="lang-select"
+        aria-label={t('controls.languageLabel')}
+        value={locale}
+        onChange={(e) => setLocale(e.target.value as Locale)}
+      >
         {LOCALES.map((code) => (
-          <button
-            key={code}
-            type="button"
-            className="lang-switch__btn"
-            aria-pressed={locale === code}
-            onClick={() => setLocale(code)}
-          >
+          <option key={code} value={code}>
             {LOCALE_LABELS[code]}
-          </button>
+          </option>
         ))}
-      </div>
+      </select>
 
       <button
         type="button"
@@ -54,7 +53,7 @@ export function ControlsBar({ compact = false }: Props) {
         aria-label={soundEnabled ? t('controls.soundOn') : t('controls.soundOff')}
         title={soundEnabled ? t('controls.soundOn') : t('controls.soundOff')}
       >
-        {soundEnabled ? <VolumeOnIcon size={15} /> : <VolumeOffIcon size={15} />}
+        {soundEnabled ? <VolumeOnIcon size={18} /> : <VolumeOffIcon size={18} />}
       </button>
 
       <button
@@ -65,7 +64,7 @@ export function ControlsBar({ compact = false }: Props) {
         aria-label={motionEnabled ? t('controls.motionOn') : t('controls.motionOff')}
         title={motionEnabled ? t('controls.motionOn') : t('controls.motionOff')}
       >
-        {motionEnabled ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+        {motionEnabled ? <PauseIcon size={18} /> : <PlayIcon size={18} />}
       </button>
 
       <button
@@ -75,7 +74,7 @@ export function ControlsBar({ compact = false }: Props) {
         aria-label={resolvedTheme === 'dark' ? t('controls.themeToLight') : t('controls.themeToDark')}
         title={resolvedTheme === 'dark' ? t('controls.themeToLight') : t('controls.themeToDark')}
       >
-        {resolvedTheme === 'dark' ? <SunIcon size={17} /> : <MoonIcon size={17} />}
+        {resolvedTheme === 'dark' ? <SunIcon size={18} /> : <MoonIcon size={18} />}
       </button>
     </div>
   );

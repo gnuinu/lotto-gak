@@ -17,6 +17,7 @@ import {
 import { useI18n } from '../i18n/index.ts';
 import { loadOfficialDraws } from '../lib/draws.ts';
 import { randomSeed } from '../lib/seed.ts';
+import { buildDrawShow } from '../lib/drawShow.ts';
 import { playDrawReveal, playDrawStart } from '../lib/sfx.ts';
 import {
   HISTORY_LIMIT,
@@ -30,7 +31,6 @@ export type TabId = 'draw' | 'filter' | 'history' | 'win';
 export type DrawsStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
 export type BallState = 'none' | 'include' | 'exclude';
 
-const DRAW_REVEAL_MS = 3500;
 let drawTimer: number | null = null;
 
 interface LottoState {
@@ -43,6 +43,8 @@ interface LottoState {
   /** 45개 공 물리 드럼 고속 추첨 연출 진행 여부 */
   isDrawing: boolean;
   pendingSeed: number | null;
+  /** 연출 중에 하나씩 공개할 결과. 같은 시드로 다시 뽑아도 같으므로 미리 계산해 둔다 */
+  pendingResult: DrawResult | null;
 
   draws: OfficialDraw[];
   drawsStatus: DrawsStatus;
@@ -108,6 +110,7 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
   history: loadHistory(),
   isDrawing: false,
   pendingSeed: null,
+  pendingResult: null,
 
   draws: [],
   drawsStatus: 'idle',
@@ -188,7 +191,7 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
 
   draw: () => {
     clearDrawTimer();
-    set({ isDrawing: false, pendingSeed: null });
+    set({ isDrawing: false, pendingSeed: null, pendingResult: null });
     get().drawWithSeed(randomSeed());
   },
 
@@ -207,18 +210,24 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
 
     clearDrawTimer();
     const seed = randomSeed();
+    const outcome = drawGames(seed, get().options);
+    // 조건이 안 맞으면 공을 돌려 봐야 소용없다. 바로 이유를 알려 준다.
+    if (!outcome.ok) {
+      get().drawWithSeed(seed);
+      return;
+    }
     playDrawStart();
-    set({ tab: 'draw', isDrawing: true, pendingSeed: seed, failure: null });
+    set({ tab: 'draw', isDrawing: true, pendingSeed: seed, pendingResult: outcome.result, failure: null });
 
     drawTimer = window.setTimeout(() => {
       get().finishDraw();
-    }, DRAW_REVEAL_MS);
+    }, buildDrawShow(outcome.result.games.map((g) => g.numbers)).total * 1000);
   },
 
   finishDraw: () => {
     clearDrawTimer();
     const seed = get().pendingSeed;
-    set({ isDrawing: false, pendingSeed: null });
+    set({ isDrawing: false, pendingSeed: null, pendingResult: null });
     if (seed !== null) {
       get().drawWithSeed(seed);
     }
@@ -266,6 +275,7 @@ export const useLottoStore = create<LottoState>()((set, get) => ({
       notice: null,
       isDrawing: false,
       pendingSeed: null,
+      pendingResult: null,
       tab: 'draw',
     });
   },

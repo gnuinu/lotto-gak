@@ -12,9 +12,18 @@ import { fileURLToPath } from 'node:url';
 
 const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
-const BG = [0x0e, 0x14, 0x20]; // 딥 네이비
-const BALL = [0xfb, 0xc4, 0x00]; // 1~10 구간 색
-const GLOW = [0x2a, 0x18, 0x2c]; // 사인 번짐
+/** public/favicon.svg 와 같은 그림. 로고를 바꾸면 둘 다 고친다. 좌표는 64 x 64 기준. */
+const BG = [0x5b, 0x4c, 0xe0];
+const WHITE = [255, 255, 255];
+const GLASS = [0xe9, 0xec, 0xfa];
+const BALL_R = 6.1;
+const BALLS = [
+  [22, 43, [0xfb, 0xc4, 0x00]],
+  [32.5, 46, [0xff, 0x72, 0x72]],
+  [42.5, 42.5, [0x69, 0xc8, 0xf2]],
+  [27, 33.5, [0xb0, 0xd8, 0x40]],
+  [37.5, 33, [0xfb, 0xc4, 0x00]],
+];
 
 function crc32(buf) {
   let crc = 0xffffffff;
@@ -36,51 +45,47 @@ function chunk(type, data) {
   return Buffer.concat([length, body, crc]);
 }
 
-/** 안티에일리어싱을 위한 커버리지: 픽셀 중심과 원 경계 사이 거리로 부드럽게 섞는다. */
-function coverage(distance, radius) {
-  const edge = 1.2;
-  if (distance <= radius - edge) return 1;
-  if (distance >= radius + edge) return 0;
-  return (radius + edge - distance) / (edge * 2);
+/** 로고 위 한 점의 색. 위에 그려지는 것부터 확인한다. */
+function colorAt(x, y) {
+  const fromCenter = Math.hypot(x - 32, y - 32);
+  // 유리 반사광: 왼쪽 위의 짧은 호
+  const angle = Math.atan2(32 - y, 32 - x);
+  if (Math.abs(fromCenter - 16.8) < 1.75 && angle > 0.44 && angle < 1.33) return WHITE;
+  for (let i = BALLS.length - 1; i >= 0; i -= 1) {
+    const [cx, cy, color] = BALLS[i];
+    if (Math.hypot(x - cx, y - cy) > BALL_R) continue;
+    const shine = Math.hypot(x - cx + 1.9, y - cy + 2.1) <= 1.7;
+    return shine ? mix(color, WHITE, 0.75) : color;
+  }
+  if (fromCenter <= 20.5) return GLASS;
+  if (fromCenter <= 23.5) return WHITE;
+  const slope = (y - 53) / 6;
+  if (slope >= 0 && slope <= 1 && x >= 24 - slope * 3 && x <= 40 + slope * 3) return WHITE;
+  return BG;
 }
 
 function mix(a, b, t) {
-  return Math.round(a + (b - a) * t);
+  return a.map((v, i) => v + (b[i] - v) * t);
 }
 
 function renderIcon(size) {
-  const center = size / 2;
-  const ballRadius = size * 0.3;
-  const glowRadius = size * 0.46;
   const rows = [];
+  const SUB = 4; // 픽셀마다 4 x 4 점을 찍어 평균 내면 가장자리가 매끈하다
 
   for (let y = 0; y < size; y += 1) {
     const row = Buffer.alloc(1 + size * 3); // filter byte + RGB
     for (let x = 0; x < size; x += 1) {
-      const dx = x + 0.5 - center;
-      const dy = y + 0.5 - center;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-
-      // 배경 + 은근한 사인 번짐
-      const glow = Math.max(0, 1 - distance / glowRadius) * 0.85;
-      let r = mix(BG[0], GLOW[0], glow);
-      let g = mix(BG[1], GLOW[1], glow);
-      let b = mix(BG[2], GLOW[2], glow);
-
-      // 금색 공
-      const ball = coverage(distance, ballRadius);
-      if (ball > 0) {
-        // 위쪽이 밝고 아래쪽이 어두운 아주 얕은 셰이딩
-        const shade = 1 - (dy / ballRadius) * 0.16;
-        r = mix(r, Math.min(255, Math.round(BALL[0] * shade)), ball);
-        g = mix(g, Math.min(255, Math.round(BALL[1] * shade)), ball);
-        b = mix(b, Math.min(255, Math.round(BALL[2] * shade)), ball);
+      const total = [0, 0, 0];
+      for (let k = 0; k < SUB * SUB; k += 1) {
+        const px = ((x + ((k % SUB) + 0.5) / SUB) / size) * 64;
+        const py = ((y + (Math.floor(k / SUB) + 0.5) / SUB) / size) * 64;
+        colorAt(px, py).forEach((v, c) => {
+          total[c] += v;
+        });
       }
-
-      const offset = 1 + x * 3;
-      row[offset] = r;
-      row[offset + 1] = g;
-      row[offset + 2] = b;
+      total.forEach((v, c) => {
+        row[1 + x * 3 + c] = Math.round(v / (SUB * SUB));
+      });
     }
     rows.push(row);
   }

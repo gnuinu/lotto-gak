@@ -2,7 +2,9 @@
 
 /* 키보드 포커스 가시성 강화 (다크/라이트 공통) */
 .icon-toggle:focus-visible,
-.lang-switch__btn:focus-visible,
+.lang-select:focus-visible,
+.latest__more:focus-visible,
+.count-card__filters:focus-visible,
 .tabs__item:focus-visible,
 .btn:focus-visible,
 .btn--primary:focus-visible,
@@ -39,11 +41,6 @@
   gap: 5px;
 }
 
-.controls-bar .icon-toggle {
-  width: 28px;
-  height: 28px;
-}
-
 .history-item__head {
   flex-wrap: wrap;
   row-gap: 6px;
@@ -64,20 +61,6 @@
     padding-left: 12px;
     padding-right: 12px;
   }
-
-  .lang-switch__btn {
-    padding: 3px 5px;
-    font-size: 9.5px;
-  }
-
-  .controls-bar {
-    gap: 4px;
-  }
-
-  .controls-bar .icon-toggle {
-    width: 26px;
-    height: 26px;
-  }
 }
 
 /* www.gnuinu.com 홈으로 가는 표시 */
@@ -95,4 +78,40 @@
   .landing__header .app__logo {
     display: none;
   }
+}
+
+/* 넓은 화면에서 번호판과 당첨 공이 필요 이상으로 커지지 않게 한다 */
+@media (min-width: 600px) {
+  .winning {
+    max-width: 430px;
+    margin-inline: auto;
+  }
+  .grid {
+    grid-template-columns: repeat(9, 1fr);
+  }
+  .winning__bonus {
+    width: 48px;
+  }
+  .drum-machine--main {
+    width: min(100%, 440px, 36vh);
+  }
+}
+
+/* 영문 이름은 길어서 좁은 화면에서 버튼을 밀어낸다 */
+@media (max-width: 480px) {
+  html:lang(en) .landing__brand-name,
+  html:lang(en) .app__title {
+    font-size: 15px;
+  }
+  html:lang(en) .landing__header .controls-bar {
+    gap: 4px;
+  }
+  html:lang(en) .landing__header .app__logo {
+    display: none;
+  }
+}
+
+html:lang(ja) .landing__headline,
+html:lang(ja) .landing__subcopy {
+  word-break: auto-phrase;
 }

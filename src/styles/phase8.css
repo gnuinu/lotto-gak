@@ -13,14 +13,10 @@
     -apple-system, sans-serif;
 
   --wordmark-dot: #f5b92a;
-  --wordmark-dot-glow: 0 0 8px rgba(245, 185, 42, 0.55);
-  --headline-grad: linear-gradient(135deg, #f7f8fc 18%, #cfc8ff 64%, #ffe08a 100%);
 }
 
 [data-theme='light'] {
   --wordmark-dot: #e5a000;
-  --wordmark-dot-glow: 0 0 6px rgba(229, 160, 0, 0.35);
-  --headline-grad: linear-gradient(135deg, #141824 16%, #4538c8 72%, #b87400 100%);
 }
 
 /* ── 로케일별 웹폰트 스택 & 자간/렌더링 최적화 ──────────────────────────── */
@@ -57,8 +53,8 @@ html:lang(zh) body {
 /* ── 한국어 어절 단위 줄바꿈 (keep-all) ─────────────────────────────────── */
 html:lang(ko) .landing__headline,
 html:lang(ko) .landing__subcopy,
-html:lang(ko) .feature-card__title,
-html:lang(ko) .feature-card__desc,
+html:lang(ko) .landing-link,
+html:lang(ko) .count-card__filters,
 html:lang(ko) .section-title,
 html:lang(ko) .hint,
 html:lang(ko) .empty,
@@ -82,17 +78,17 @@ html:lang(ko) .drum-hint {
 }
 
 .app__title {
-  font-size: 16.5px;
+  font-size: 18px;
 }
 
 .landing__brand-name {
-  font-size: 17.5px;
+  font-size: 19px;
 }
 
 html:lang(en) .app__title,
 html:lang(en) .landing__brand-name {
   font-family: var(--font-display-en);
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.045em;
 }
@@ -106,7 +102,6 @@ html:lang(en) .landing__brand-name {
   margin-left: 2px;
   border-radius: 50%;
   background: var(--wordmark-dot);
-  box-shadow: var(--wordmark-dot-glow);
   transform: translateY(-1px);
   flex-shrink: 0;
 }
@@ -116,79 +111,9 @@ html:lang(en) .landing__brand-name {
   font-weight: 500;
 }
 
-/* ── 랜딩 히어로 타이포그래피 계층 ──────────────────────────────────────── */
-.landing__badge {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  padding: 5px 12px;
-}
-
-.landing__headline {
-  font-size: 27px;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.042em;
-  max-width: 372px;
-  background: var(--headline-grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-html:lang(en) .landing__headline {
-  font-family: var(--font-display-en);
-  font-size: 21px;
-  font-weight: 700;
-  line-height: 1.22;
-  letter-spacing: -0.035em;
-}
-
-html:lang(ja) .landing__headline,
-html:lang(zh) .landing__headline {
-  font-size: 24px;
-  line-height: 1.28;
-  letter-spacing: -0.02em;
-}
-
-.landing__subcopy {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.56;
-  letter-spacing: -0.018em;
-  max-width: 344px;
-}
-
-.landing__cta {
-  font-size: 15.5px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.feature-card {
-  transition: border-color 0.16s ease, transform 0.16s ease;
-}
-
-.feature-card:hover {
-  border-color: var(--accent-line);
-}
-
-.feature-card__title {
-  font-size: 14.5px;
-  font-weight: 700;
-  letter-spacing: -0.022em;
-}
-
-.feature-card__desc {
-  font-size: 12.75px;
-  line-height: 1.52;
-  letter-spacing: -0.01em;
-}
-
 /* ── 로또 공 · 시드 · 합계 · 당첨/통계 숫자 표현 (tabular-nums) ────────── */
 .ball,
 .ball__num,
-.drum-ball,
 .count-row__item,
 .result-meta__seed,
 .game-row__sum,
@@ -241,11 +166,6 @@ html:lang(zh) .landing__headline {
 
 .tabs__item[aria-selected='true'] {
   font-weight: 700;
-}
-
-.lang-switch__btn {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.03em;
 }
 
 .btn--primary {

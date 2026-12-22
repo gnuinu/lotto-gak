@@ -36,10 +36,10 @@ export interface DrumConfig {
 export const IDLE_DRUM_CONFIG: DrumConfig = {
   radius: DEFAULT_DRUM_RADIUS,
   ballRadius: DEFAULT_BALL_RADIUS,
-  gravity: 130,
-  airJetForce: 280,
-  swirlForce: 240,
-  damping: 0.992,
+  gravity: 560,
+  airJetForce: 1900,
+  swirlForce: 70,
+  damping: 0.99,
   wallRestitution: 0.78,
   ballRestitution: 0.82,
 };
@@ -47,10 +47,10 @@ export const IDLE_DRUM_CONFIG: DrumConfig = {
 export const BOOST_DRUM_CONFIG: DrumConfig = {
   radius: DEFAULT_DRUM_RADIUS,
   ballRadius: DEFAULT_BALL_RADIUS,
-  gravity: 105,
-  airJetForce: 640,
-  swirlForce: 480,
-  damping: 0.994,
+  gravity: 620,
+  airJetForce: 2300,
+  swirlForce: 90,
+  damping: 0.993,
   wallRestitution: 0.86,
   ballRestitution: 0.88,
 };
@@ -407,6 +407,11 @@ export function stepDrumPhysics(
       ball.vx -= airJetForce * 0.14 * centerFactor * depthFactor * dt;
     }
 
+    // 바람은 고르지 않다. 공마다 좌우로 다르게 흔들려야 가운데가 비지 않는다.
+    if (airJetForce > 0) {
+      ball.vx += airJetForce * 0.3 * Math.sin(timeSec * 3.3 + ball.id * 2.4) * dt;
+    }
+
     // Canvas 좌표계(+y 아래) 기준 시계방향 접선 벡터 (-dy, +dx) 소용돌이 힘
     if (swirlForce > 0 && distNorm > 0.08) {
       const invLen = 1 / dist;
@@ -453,11 +458,11 @@ export function impulseDrumBalls(balls: DrumBall[], seed: number = Date.now()): 
     const dist = Math.hypot(ball.x, ball.y);
     const tx = dist > 0.0001 ? -ball.y / dist : 1;
     const ty = dist > 0.0001 ? ball.x / dist : 0;
-    const cwBoost = 190 + rng() * 190;
+    const cwBoost = 60 + rng() * 90;
     const angle = rng() * Math.PI * 2;
     const jitter = 60 + rng() * 110;
     ball.vx += tx * cwBoost + Math.cos(angle) * jitter;
-    ball.vy += ty * cwBoost - (90 + rng() * 130);
+    ball.vy += ty * cwBoost - (180 + rng() * 260);
     ball.vAngle += 2.5 + rng() * 4.5;
     clampSpeed(ball);
   }

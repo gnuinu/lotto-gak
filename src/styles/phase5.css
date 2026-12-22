@@ -1,23 +1,52 @@
-/* ── 45개 공 유리 돔 추첨기 (DrawDrum) ───────────────── */
-.drum-card {
-  display: flex;
-  flex-direction: column;
+/* ── 추첨 화면 배치 ─────────────────────────────────────── */
+.count-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 12px 10px 12px;
+  gap: 10px 16px;
+}
+.count-card .section-title {
+  margin: 0;
+}
+.count-card__filters {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 34px;
+  padding: 0;
+  text-align: left;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line);
+}
+.count-row__item:disabled {
+  opacity: 0.55;
 }
 
-.drum-card__skip-btn {
-  min-width: 168px;
-  padding: 8px 18px;
-  border-color: var(--accent-line);
-  color: var(--accent-hi);
-  font-weight: 700;
+.drum-card {
+  padding: 14px 10px;
+  scroll-margin: 12px 0 calc(var(--bottom-bar-h) + 12px);
+}
+.result-block {
+  scroll-margin: 12px 0 calc(var(--bottom-bar-h) + 12px);
+  margin-bottom: 12px;
+}
+.is-hidden {
+  visibility: hidden;
 }
 
+/* 아직 안 뽑은 게임의 빈칸 */
+.ball-slot {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+
+/* ── 45개 공 유리 돔 추첨기 (DrawDrum) ───────────────── */
 .drum-hint {
-  margin: 4px 0 6px;
+  margin: 4px 0 0;
   font-size: var(--fs-sm);
   color: var(--text-2);
   text-align: center;
@@ -25,22 +54,22 @@
 
 .drum-machine {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   margin: 0 auto;
   user-select: none;
+  -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 받침까지 280 x 352. 화면이 낮으면 높이에 맞춰 줄인다 */
 .drum-machine--main {
-  width: 268px;
-  height: 268px;
+  width: min(100%, 440px, 43vh);
+  min-width: 250px;
 }
-
-.drum-machine--compact {
-  width: 236px;
-  height: 236px;
+.drum-machine--main .drum-machine__canvas {
+  aspect-ratio: 280 / 352;
+}
+.drum-machine--compact .drum-machine__canvas {
+  aspect-ratio: 1;
 }
 
 .drum-machine--drawing {
@@ -49,7 +78,7 @@
 
 .drum-machine__canvas {
   width: 100%;
-  height: 100%;
+  height: auto;
   display: block;
 }
 
@@ -62,39 +91,50 @@
   cursor: grabbing;
 }
 
-.drum-machine__overlay {
-  position: absolute;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 14px;
-  border-radius: var(--r-full);
-  background: rgba(16, 19, 24, 0.82);
-  border: 1px solid var(--accent-line);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  pointer-events: none;
-  white-space: nowrap;
-}
-
-[data-theme='light'] .drum-machine__overlay {
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 4px 12px rgba(24, 28, 36, 0.14);
-}
-
 .drum-machine__status {
+  margin: 4px 0 0;
+  text-align: center;
   font-size: var(--fs-sm);
   font-weight: 700;
-  color: var(--accent-hi);
+}
+.drum-machine__status span {
+  font-weight: 500;
+  color: var(--text-2);
 }
 
-.drum-machine__skip {
-  font-size: 10px;
-  color: var(--text-2);
+/* ── PC: 왼쪽에서 뽑고 오른쪽에서 확인한다 ─────────────── */
+.app__main > [role='tabpanel']:not(#panel-draw) {
+  max-width: 680px;
+  margin: 0 auto;
+}
+@media (min-width: 900px) {
+  .app {
+    max-width: 1040px;
+  }
+  .draw-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .landing__main {
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    gap: 24px;
+  }
+  .landing__hero {
+    grid-column: 1 / -1;
+    grid-template-columns: 1.1fr 1fr;
+    align-items: center;
+    text-align: left;
+    gap: 32px;
+  }
+  .landing__drum {
+    width: min(100%, 420px, 52vh);
+  }
+  .landing__cta {
+    max-width: 300px;
+  }
 }
 
 /* ── 3D 볼 & 카드 광택 미세 보정 ─────────────────────── */

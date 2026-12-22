@@ -17,18 +17,19 @@ import {
   stepDrumPhysics,
   type DrumBall,
 } from '../lib/drumPhysics.ts';
-import { playBallBump, playDrawTick } from '../lib/sfx.ts';
+import type { DrawShow, ShowEvent } from '../lib/drawShow.ts';
+import { playBallBump, playBallLand, playDrawTick } from '../lib/sfx.ts';
 import { useMotion } from '../store/useMotion.ts';
 import { useTheme } from '../store/useTheme.ts';
 
 interface Props {
   /** true 면 고속 시계방향 에어제트 추첨 연출 실행 */
   drawing?: boolean;
-  /** 결과로 강조할 번호 집합(선택 사항) */
-  highlightNumbers?: number[];
+  /** 추첨 장면 시간표. 있으면 통 아래에 받침 여섯 칸이 붙고, 공이 하나씩 굴러 나온다 */
+  show?: DrawShow | null;
   /** 추첨 중 탭하면 즉시 결과 표시 */
   onSkip?: () => void;
-  /** 크기 변형: main(기본 268px), compact(표지용 236px) */
+  /** main 은 받침이 달린 추첨 화면용, compact 는 표지용 */
   size?: 'main' | 'compact';
   /** 마운트 직후 짧게 경쾌하게 회전한 뒤 가라앉게 할 시간(ms). 표지 화면용. */
   introMixMs?: number;
@@ -51,6 +52,111 @@ const CENTER = LOGICAL_SIZE / 2;
 const SETTLE_STABLE_FRAMES = 10;
 const MAX_SETTLE_SEC = 4.2;
 
+/** 받침이 있을 때의 캔버스 높이와 받침 자리 */
+const TRAY_HEIGHT = 352;
+const TRAY_Y = 322;
+const TRAY_BALL_R = 17;
+const slotX = (slot: number) => CENTER + (slot - 2.5) * 40;
+const FONT = "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif";
+
+/** 통에서 나와 받침으로 가는 공, 또는 받침에 놓인 공 */
+interface TrayBall {
+  event: ShowEvent;
+  color: string;
+  fromX: number;
+  fromY: number;
+  landed: boolean;
+}
+
+interface Pose {
+  x: number;
+  y: number;
+  r: number;
+  angle: number;
+  inside: boolean;
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** 시각 p(0~1)에 공이 있는 자리: 통 바닥 구멍으로 모이고, 떨어지고, 칸까지 구른다 */
+function trayPose(ball: TrayBall, p: number): Pose {
+  const target = slotX(ball.event.slot);
+  const mouthY = CENTER + DEFAULT_DRUM_RADIUS - 6;
+  if (p < 0.34) {
+    const t = (p / 0.34) ** 2;
+    return { x: lerp(ball.fromX, CENTER, t), y: lerp(ball.fromY, mouthY, t), r: DEFAULT_BALL_RADIUS, angle: 0, inside: true };
+  }
+  if (p < 0.56) {
+    const t = (p - 0.34) / 0.22;
+    return { x: CENTER, y: lerp(mouthY, TRAY_Y, t * t), r: lerp(DEFAULT_BALL_RADIUS, TRAY_BALL_R, t), angle: 0, inside: false };
+  }
+  const t = Math.min(1, (p - 0.56) / 0.44);
+  const eased = 1 - (1 - t) ** 3;
+  const x = lerp(CENTER, target, eased);
+  // 떨어진 힘으로 한 번 살짝 튄다. 다 구르면 숫자가 바로 선다.
+  return { x, y: TRAY_Y - Math.abs(Math.sin(t * Math.PI * 2)) * 7 * (1 - t), r: TRAY_BALL_R, angle: (x - target) / TRAY_BALL_R, inside: false };
+}
+
+function paintBall(ctx: CanvasRenderingContext2D, n: number, color: string, x: number, y: number, r: number, angle: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+
+  const sphere = ctx.createRadialGradient(-r * 0.34, -r * 0.36, r * 0.08, 0, 0, r);
+  sphere.addColorStop(0, 'rgba(255, 255, 255, 0.58)');
+  sphere.addColorStop(0.32, 'rgba(255, 255, 255, 0.12)');
+  sphere.addColorStop(0.72, 'rgba(0, 0, 0, 0.06)');
+  sphere.addColorStop(1, 'rgba(0, 0, 0, 0.3)');
+  ctx.fillStyle = sphere;
+  ctx.fill();
+  ctx.lineWidth = 0.7;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+  ctx.stroke();
+
+  ctx.rotate(angle);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 ${(r * 0.9).toFixed(1)}px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+  ctx.shadowBlur = 2.5;
+  ctx.shadowOffsetY = 0.8;
+  ctx.fillText(String(n), 0, 0.6);
+  ctx.restore();
+}
+
+/** 통 아래 구멍과 여섯 칸 받침 */
+function paintTray(ctx: CanvasRenderingContext2D, isDark: boolean): void {
+  const top = CENTER + DEFAULT_DRUM_RADIUS + 4;
+  ctx.fillStyle = isDark ? '#2b3344' : '#c3cce0';
+  ctx.beginPath();
+  ctx.moveTo(CENTER - 34, top);
+  ctx.lineTo(CENTER + 34, top);
+  ctx.lineTo(CENTER + 22, TRAY_Y - 25);
+  ctx.lineTo(CENTER - 22, TRAY_Y - 25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = isDark ? '#0d1017' : '#8f9bb8';
+  ctx.fillRect(CENTER - 14, top + 3, 28, TRAY_Y - 25 - top - 3);
+
+  ctx.fillStyle = isDark ? '#1b212c' : '#e4e9f4';
+  ctx.beginPath();
+  ctx.roundRect(slotX(0) - 24, TRAY_Y - 25, slotX(5) - slotX(0) + 48, 50, 25);
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = isDark ? '#3a4458' : '#b9c3da';
+  ctx.stroke();
+  for (let i = 0; i < 6; i += 1) {
+    ctx.beginPath();
+    ctx.arc(slotX(i), TRAY_Y, TRAY_BALL_R, 0, Math.PI * 2);
+    ctx.fillStyle = isDark ? '#10141c' : '#cfd7e8';
+    ctx.fill();
+  }
+}
+
 function renderDrumScene(
   ctx: CanvasRenderingContext2D,
   balls: DrumBall[],
@@ -58,10 +164,12 @@ function renderDrumScene(
   isDark: boolean,
   drawing: boolean,
   timeSec: number,
-  highlighted: Set<number>,
   grabbedBallId: number | null,
+  tray: Pose[] | null = null,
+  trayBalls: TrayBall[] = [],
 ): void {
-  ctx.clearRect(0, 0, LOGICAL_SIZE, LOGICAL_SIZE);
+  ctx.clearRect(0, 0, LOGICAL_SIZE, TRAY_HEIGHT);
+  if (tray) paintTray(ctx, isDark);
 
   // 1) 외부 금속 베젤 림 + 드롭 섀도우
   ctx.save();
@@ -135,63 +243,12 @@ function renderDrumScene(
         );
 
   for (const ball of ordered) {
-    const bx = CENTER + ball.x;
-    const by = CENTER + ball.y;
-    const isGrabbed = grabbedBallId === ball.id;
-    const r = isGrabbed ? ball.r * 1.12 : ball.r;
-    const isHit = highlighted.has(ball.id);
-
-    ctx.save();
-    ctx.translate(bx, by);
-
-    if (isGrabbed) {
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetY = 4;
-    }
-
-    // 기본 공 색
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fillStyle = ball.color;
-    ctx.fill();
-
-    // 3D 구면 음영 + 광택 오버레이
-    const sphereGrad = ctx.createRadialGradient(-r * 0.34, -r * 0.36, r * 0.08, 0, 0, r);
-    sphereGrad.addColorStop(0, 'rgba(255, 255, 255, 0.58)');
-    sphereGrad.addColorStop(0.32, 'rgba(255, 255, 255, 0.12)');
-    sphereGrad.addColorStop(0.72, 'rgba(0, 0, 0, 0.08)');
-    sphereGrad.addColorStop(1, 'rgba(0, 0, 0, 0.36)');
-    ctx.fillStyle = sphereGrad;
-    ctx.fill();
-
-    ctx.shadowColor = 'transparent';
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
-
-    // 강조 링(추첨된 공 / 집은 공)
-    if (isGrabbed || isHit) {
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = isDark ? '#ffe169' : '#181c24';
-      ctx.stroke();
-    } else {
-      ctx.lineWidth = 0.7;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
-      ctx.stroke();
-    }
-
-    // 번호 텍스트 (가독성 그림자 포함)
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `800 ${r >= 10.5 ? 9.5 : 8.5}px -apple-system, BlinkMacSystemFont, system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-    ctx.shadowBlur = 2.5;
-    ctx.shadowOffsetY = 0.8;
-    ctx.fillText(String(ball.id), 0, 0.6);
-
-    ctx.restore();
+    const grabbed = grabbedBallId === ball.id;
+    paintBall(ctx, ball.id, ball.color, CENTER + ball.x, CENTER + ball.y, grabbed ? ball.r * 1.14 : ball.r, 0);
   }
+  tray?.forEach((pose, i) => {
+    if (pose.inside) paintBall(ctx, trayBalls[i].event.ball, trayBalls[i].color, pose.x, pose.y, pose.r, 0);
+  });
 
   // 5) 유리 돔 상단 반사광(하이라이트 아크)
   const glareGrad = ctx.createLinearGradient(0, CENTER - radius, 0, CENTER - radius * 0.1);
@@ -225,7 +282,13 @@ function renderDrumScene(
       : 'rgba(24, 28, 36, 0.12)';
   ctx.stroke();
 
-  // 7) 하단 슈트 받침대 장식
+  // 7) 통 아래: 받침이 있으면 굴러 나온 공, 없으면 짧은 받침대
+  if (tray) {
+    tray.forEach((pose, i) => {
+      if (!pose.inside) paintBall(ctx, trayBalls[i].event.ball, trayBalls[i].color, pose.x, pose.y, pose.r, pose.angle);
+    });
+    return;
+  }
   const baseGrad = ctx.createLinearGradient(CENTER - 40, 0, CENTER + 40, 0);
   if (isDark) {
     baseGrad.addColorStop(0, '#212734');
@@ -244,13 +307,13 @@ function renderDrumScene(
 
 /**
  * 1~45번 공 45개가 실제 유리 드럼 안에서 움직이는 HiDPI Canvas 2D 컴포넌트.
- * - 추첨 중(drawing=true): 시계방향 에어제트·소용돌이 부스트로 활발하게 혼합
+ * - 추첨 중(drawing=true): 바람으로 위아래로 튀며 섞이고, show 시간표대로 공이 하나씩 받침으로 굴러 나온다
  * - 추첨 완료/대기 중: 에어제트를 끄고 중력·PBD 감쇠로 자연스럽게 바닥에 쌓인 뒤 rAF 루프 완전 정지
  * - interactive=true & motion ON: 공을 집어 끌고 다니거나 휙 던진 뒤 다시 바닥에 안착하면 rAF 정지
  */
 export function DrawDrum({
   drawing = false,
-  highlightNumbers = [],
+  show = null,
   onSkip,
   size = 'main',
   introMixMs = 0,
@@ -269,11 +332,10 @@ export function DrawDrum({
   const motionEnabled = useMotion((s) => s.enabled);
   const resolvedTheme = useTheme((s) => s.resolved);
   const t = useI18n((s) => s.t);
-  const highlightSetRef = useRef<Set<number>>(new Set(highlightNumbers));
-
-  useEffect(() => {
-    highlightSetRef.current = new Set(highlightNumbers);
-  }, [highlightNumbers]);
+  const trayRef = useRef<TrayBall[]>([]);
+  const lastShowRef = useRef<DrawShow | null>(null);
+  const hasTray = size === 'main';
+  const height = hasTray ? TRAY_HEIGHT : LOGICAL_SIZE;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -283,10 +345,26 @@ export function DrawDrum({
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = LOGICAL_SIZE * dpr;
-    canvas.height = LOGICAL_SIZE * dpr;
+    canvas.height = height * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const isDark = resolvedTheme === 'dark';
+    let showClock = 0;
+    const progressOf = (b: TrayBall) => Math.min(1, Math.max(0, (showClock - b.event.at) / b.event.travel));
+
+    /** 받침의 공을 통 위쪽으로 돌려보낸다. 게임마다 45개로 다시 뽑는다는 뜻이기도 하다 */
+    const returnBalls = () => {
+      trayRef.current.forEach(({ event, color }, i) => {
+        ballsRef.current.push({ id: event.ball, x: (i - 2.5) * 22, y: -DEFAULT_DRUM_RADIUS * 0.6, vx: (i - 2.5) * 26, vy: 40, r: DEFAULT_BALL_RADIUS, angle: 0, vAngle: 0, color });
+      });
+      trayRef.current = [];
+    };
+    const release = (event: ShowEvent, landed: boolean) => {
+      const at = ballsRef.current.findIndex((b) => b.id === event.ball);
+      if (at < 0) return;
+      const [b] = ballsRef.current.splice(at, 1);
+      trayRef.current.push({ event, color: b.color, fromX: CENTER + b.x, fromY: CENTER + b.y, landed });
+    };
 
     // 애니메이션 OFF일 때는 rAF 없이 바닥에 자연스럽게 쌓인 45개 정적 배치만 1회 렌더
     if (!motionEnabled) {
@@ -296,6 +374,7 @@ export function DrawDrum({
       wakeRef.current = null;
       const settled = createSettledBalls(DEFAULT_DRUM_RADIUS, DEFAULT_BALL_RADIUS, 20261220);
       ballsRef.current = settled;
+      trayRef.current = [];
       renderDrumScene(
         ctx,
         settled,
@@ -303,8 +382,9 @@ export function DrawDrum({
         isDark,
         false,
         0,
-        highlightSetRef.current,
         null,
+        hasTray ? trayRef.current.map((b) => trayPose(b, b.landed ? 1 : progressOf(b))) : null,
+        trayRef.current,
       );
       return;
     }
@@ -313,7 +393,18 @@ export function DrawDrum({
     if (drawing && !prevDrawingRef.current) {
       dragRef.current = null;
       setGrabbing(false);
+      returnBalls();
+      lastShowRef.current = show;
       impulseDrumBalls(ballsRef.current, Date.now());
+    }
+    // 끝났거나 건너뛰었으면 마지막 게임의 여섯 개를 받침에 올려 둔다
+    if (!drawing && prevDrawingRef.current && lastShowRef.current) {
+      const events = lastShowRef.current.events;
+      const lastGame = events[events.length - 1].game;
+      if (trayRef.current.some((b) => b.event.game !== lastGame)) returnBalls();
+      for (const event of events) if (event.game === lastGame) release(event, true);
+      for (const b of trayRef.current) b.landed = true;
+      lastShowRef.current = null;
     }
     const justFinishedDrawing = !drawing && prevDrawingRef.current;
     prevDrawingRef.current = drawing;
@@ -331,6 +422,8 @@ export function DrawDrum({
     let startTime = lastTime;
     let settleElapsed = 0;
     let stableFrames = 0;
+    let nextEvent = 0;
+    let nextClear = 0;
     const introEndSec = shouldPlayIntro ? introMixMs / 1000 : 0;
 
     const tick = (now: number) => {
@@ -339,6 +432,23 @@ export function DrawDrum({
       const elapsed = (now - startTime) / 1000;
 
       const grabbedId = dragRef.current?.ballId ?? null;
+      if (drawing && show) {
+        showClock = elapsed;
+        for (const b of trayRef.current) {
+          if (!b.landed && progressOf(b) >= 0.94) {
+            b.landed = true;
+            playBallLand(b.event.slot);
+          }
+        }
+        while (nextClear < show.rowClear.length && elapsed >= show.rowClear[nextClear]) {
+          returnBalls();
+          nextClear += 1;
+        }
+        while (nextEvent < show.events.length && elapsed >= show.events[nextEvent].at) {
+          release(show.events[nextEvent], false);
+          nextEvent += 1;
+        }
+      }
       const inIntroMix = shouldPlayIntro && grabbedId === null && elapsed < introEndSec;
       const activeConfig = drawing
         ? BOOST_DRUM_CONFIG
@@ -370,8 +480,9 @@ export function DrawDrum({
         isDark,
         drawing,
         elapsed,
-        highlightSetRef.current,
         grabbedId,
+        hasTray ? trayRef.current.map((b) => trayPose(b, b.landed ? 1 : progressOf(b))) : null,
+        trayRef.current,
       );
 
       // 공을 잡고 있는 동안에는 계속 갱신하고, 놓으면 다시 안착 카운트를 시작한다.
@@ -395,8 +506,9 @@ export function DrawDrum({
             isDark,
             false,
             0,
-            highlightSetRef.current,
             null,
+            hasTray ? trayRef.current.map((b) => trayPose(b, b.landed ? 1 : progressOf(b))) : null,
+            trayRef.current,
           );
           running = false;
           rafId = 0;
@@ -428,8 +540,9 @@ export function DrawDrum({
         isDark,
         false,
         0,
-        highlightSetRef.current,
         null,
+        hasTray ? trayRef.current.map((b) => trayPose(b, b.landed ? 1 : progressOf(b))) : null,
+        trayRef.current,
       );
     } else {
       startLoop();
@@ -440,7 +553,7 @@ export function DrawDrum({
       wakeRef.current = null;
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [motionEnabled, resolvedTheme, drawing, highlightNumbers, introMixMs, interactive]);
+  }, [motionEnabled, resolvedTheme, drawing, show, hasTray, height, introMixMs, interactive]);
 
   const toDrumCoords = (clientX: number, clientY: number): { x: number; y: number } | null => {
     const canvas = canvasRef.current;
@@ -448,7 +561,7 @@ export function DrawDrum({
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
     const lx = ((clientX - rect.left) / rect.width) * LOGICAL_SIZE;
-    const ly = ((clientY - rect.top) / rect.height) * LOGICAL_SIZE;
+    const ly = ((clientY - rect.top) / rect.height) * height;
     return { x: lx - CENTER, y: ly - CENTER };
   };
 
@@ -576,10 +689,9 @@ export function DrawDrum({
         onPointerCancel={releaseGrab}
       />
       {drawing && (
-        <div className="drum-machine__overlay" aria-live="polite">
-          <span className="drum-machine__status">{t('drum.mixing')}</span>
-          <span className="drum-machine__skip">{t('drum.tapToSkip')}</span>
-        </div>
+        <p className="drum-machine__status">
+          {t('drum.mixing')} <span>{t('drum.tapToSkip')}</span>
+        </p>
       )}
     </div>
   );

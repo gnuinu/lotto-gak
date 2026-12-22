@@ -12,7 +12,7 @@ import { WinPanel } from './components/WinPanel.tsx';
 import { useI18n } from './i18n/index.ts';
 import { parseSeedShareHash } from './lib/export.ts';
 import { useLottoStore, type TabId } from './store/useLottoStore.ts';
-import { initThemeListener, useTheme } from './store/useTheme.ts';
+import { initThemeListener } from './store/useTheme.ts';
 
 function hasSeedDeepLink(): boolean {
   if (typeof window === 'undefined') return false;
@@ -24,20 +24,26 @@ export function App() {
   const tab = useLottoStore((s) => s.tab);
   const notice = useLottoStore((s) => s.notice);
   const dismissNotice = useLottoStore((s) => s.dismissNotice);
-  const resolvedTheme = useTheme((s) => s.resolved);
   const t = useI18n((s) => s.t);
 
   useEffect(() => initThemeListener(), []);
 
   if (showLanding) {
-    return <LandingScreen onStart={() => setShowLanding(false)} />;
+    return (
+      <LandingScreen
+        onStart={(tab) => {
+          useLottoStore.getState().setTab(tab);
+          setShowLanding(false);
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
   }
 
-  const logoSrc = `${import.meta.env.BASE_URL}assets/logo-${resolvedTheme}.svg`;
-  const heroBgUrl = `url("${import.meta.env.BASE_URL}assets/hero-bg-${resolvedTheme}.svg")`;
+  const logoSrc = `${import.meta.env.BASE_URL}favicon.svg`;
 
   return (
-    <div className="app" style={{ backgroundImage: heroBgUrl }}>
+    <div className="app">
       <header className="app__header">
         <button
           type="button"

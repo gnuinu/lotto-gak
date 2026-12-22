@@ -94,6 +94,17 @@ export function playDrawTick(nowMs = typeof performance !== 'undefined' ? perfor
   playTone(ctx, 560, 420, 0.045, 0.02, 'sine');
 }
 
+/** 공 하나가 받침 칸에 굴러 들어갈 때. 칸마다 음이 달라 여섯 개가 모이면 가락이 된다 */
+export function playBallLand(slot: number): void {
+  if (!useSound.getState().enabled) return;
+  vibrate(9);
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const note = [392, 440, 493.88, 587.33, 659.25, 783.99][slot] ?? 440;
+  playTone(ctx, 210, 110, 0.05, 0.05, 'triangle');
+  playTone(ctx, note, note, 0.2, 0.034, 'sine', 0.012);
+}
+
 /** 추첨 결과 공개 시 부드러운 3음 차임 + 햅틱 */
 export function playDrawReveal(): void {
   if (!useSound.getState().enabled) return;

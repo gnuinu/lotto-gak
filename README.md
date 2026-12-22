@@ -7,10 +7,10 @@
 
 ## 주요 기능
 
-- **표지 화면 & 인터랙티브 45개 공 드럼**
-  - 첫 접속 시 서비스 소개 카드와 함께 **45개 공이 담긴 유리 드럼**이 표시됩니다.
-  - 표지 드럼의 공을 마우스·터치로 **직접 집어 끌고 던질 수** 있으며, 추첨 시 시계방향 에어제트로 **3.5초** 동안 활발하게 섞인 뒤 바닥에 자연스럽게 가라앉습니다.
-  - 회전 중 드럼 탭 또는 **바로 결과 보기** 버튼으로 즉시 결과를 확인할 수 있습니다.
+- **공이 하나씩 굴러 나오는 추첨**
+  - 유리 통에서 공 45개가 섞이다가, 뽑힌 공이 통 아래로 떨어져 받침 여섯 칸에 하나씩 들어갑니다. 첫 게임은 천천히, 나머지 게임은 빠르게 이어집니다.
+  - 결과는 시드로 먼저 정해지고 장면은 그 결과를 보여 줄 뿐입니다(`lib/drawShow.ts`). 통을 누르거나 **바로 결과 보기**를 누르면 건너뜁니다.
+  - 표지의 공은 마우스나 손가락으로 집어서 던질 수 있습니다. 표지에는 최근 회차 당첨 번호가 함께 나옵니다.
 - **게임 수 선택 & 조건 지정**
   - 1~5게임(A~E)을 한 번에 뽑습니다.
   - 고정수(최대 5개) / 제외수(`고정 → 제외 → 해제`), 홀짝 균형, 합계 범위(기본 제안 100~175), 연속수 허용 개수를 설정할 수 있습니다.
@@ -21,7 +21,7 @@
 - **당첨 번호 대조 & 통계**
   - 회차별 당첨 번호 조회, 저장 이력 일괄 대조, 직접 입력 대조, 번호별 출현 빈도(최근 50회 / 100회 / 전체)를 제공합니다.
 - **다크·라이트 테마 / 다국어 / 접근성 / 오프라인 PWA**
-  - **다크·라이트 모드** 전환 및 리뉴얼 기하학 로고·파비콘(`prefers-color-scheme` 자동 대응)
+  - **다크·라이트 모드** 전환(`prefers-color-scheme` 자동 대응)
   - **`ko` / `en` / `ja` / `zh`** 4개 언어 즉시 전환 + 로케일별 웹폰트(`Pretendard Variable`, `Unbounded`, `Noto Sans JP`, `Noto Sans SC`) 및 `tabular-nums`
   - **애니메이션 켜기·끄기** (`prefers-reduced-motion` 존중) 및 **효과음·진동 토글** (외부 리소스 없는 Web Audio API + `navigator.vibrate`)
   - Workbox 기반 정적 자산·웹폰트 캐싱으로 오프라인(비행기 모드) 동작
@@ -63,11 +63,10 @@ src/
   i18n/            ko / en / ja / zh 메시지 사전 및 Zustand 로케일 스토어
   store/           Zustand 상태 (useLottoStore, useTheme, useMotion, useSound)
   components/      화면 및 공용 UI (LandingScreen, DrawDrum, ControlsBar 등)
-  lib/             공 색상표, 드럼 물리(drumPhysics), Web Audio 효과음(sfx), 포맷·저장·공유·내보내기
+  lib/             공 색상표, 드럼 물리(drumPhysics), 추첨 장면 시간표(drawShow), Web Audio 효과음(sfx), 포맷·저장·공유·내보내기
   styles/          global.css, phase4.css, phase5.css, phase8.css, phase9.css
 public/
-  favicon.svg      다크/라이트 자동 전환 파비콘
-  assets/          다크/라이트 로고(logo-*.svg) 및 히어로 배경(hero-bg-*.svg)
+  favicon.svg      로고 (파비콘, 머리글 공용. PNG 아이콘도 같은 그림)
   data/draws.json  1~1255회차 당첨 번호 (CI 가 자동 갱신)
 scripts/
   gen-icons.mjs    PWA 아이콘(PNG) 생성기

@@ -6,11 +6,13 @@ import {
   type DrawOptions,
 } from '../domain/index.ts';
 import { useI18n } from '../i18n/index.ts';
+import { buildDrawShow } from '../lib/drawShow.ts';
 import { buildSeedShareUrl, parseSeedShareHash } from '../lib/export.ts';
 import { failureMessage, formatResultText } from '../lib/format.ts';
 import { playCopyFeedback } from '../lib/sfx.ts';
 import { copyToClipboard, shareOrCopy } from '../lib/share.ts';
 import { useLottoStore } from '../store/useLottoStore.ts';
+import { useMotion } from '../store/useMotion.ts';
 import { DrawDrum } from './DrawDrum.tsx';
 import { CopyIcon, ShareIcon } from './Icons.tsx';
 import { ResultCard } from './ResultCard.tsx';
@@ -24,6 +26,7 @@ export function DrawPanel() {
   const result = useLottoStore((s) => s.result);
   const failure = useLottoStore((s) => s.failure);
   const isDrawing = useLottoStore((s) => s.isDrawing);
+  const pendingResult = useLottoStore((s) => s.pendingResult);
   const finishDraw = useLottoStore((s) => s.finishDraw);
   const setTab = useLottoStore((s) => s.setTab);
   const drawWithSeed = useLottoStore((s) => s.drawWithSeed);
@@ -42,14 +45,30 @@ export function DrawPanel() {
     drawWithSeed(parsed.seed);
   }, [drawWithSeed]);
 
-  const highlightNumbers = useMemo(() => {
-    if (!result || isDrawing) return [];
-    const set = new Set<number>();
-    for (const game of result.games) {
-      for (const n of game.numbers) set.add(n);
-    }
-    return Array.from(set);
-  }, [result, isDrawing]);
+  // 추첨 장면: 게임 하나가 받침에 다 놓일 때마다 결과 줄을 하나씩 연다
+  const show = useMemo(
+    () => (pendingResult ? buildDrawShow(pendingResult.games.map((g) => g.numbers)) : null),
+    [pendingResult],
+  );
+  const [revealed, setRevealed] = useState(0);
+  const drumRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const wasDrawing = useRef(false);
+
+  useEffect(() => {
+    setRevealed(0);
+    if (!show) return;
+    const timers = show.rowDone.map((sec, i) => window.setTimeout(() => setRevealed(i + 1), sec * 1000));
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [show]);
+
+  // 뽑는 동안은 통이, 끝나면 결과가 보이게 옮긴다. 하단 고정 바에 가리지 않는 위치는 CSS 가 정한다.
+  useEffect(() => {
+    const behavior = useMotion.getState().enabled ? 'smooth' : 'auto';
+    if (isDrawing) drumRef.current?.scrollIntoView({ behavior, block: 'nearest' });
+    else if (wasDrawing.current) resultRef.current?.scrollIntoView({ behavior, block: 'nearest' });
+    wasDrawing.current = isDrawing;
+  }, [isDrawing]);
 
   const handleShare = async () => {
     if (!result) return;
@@ -68,6 +87,7 @@ export function DrawPanel() {
     window.setTimeout(() => setLinkStatus(null), 2000);
   };
 
+  const card = isDrawing ? pendingResult : result;
   const activeFilterCount = countActiveFilters(options);
 
   const shareLabel =
@@ -87,90 +107,73 @@ export function DrawPanel() {
         : t('draw.copyLinkBtn');
 
   return (
-    <>
-      <div className="card">
-        <h2 className="section-title">{t('draw.gameCountTitle')}</h2>
-        <div className="count-row">
-          {GAME_COUNTS.map((count) => (
-            <button
-              key={count}
-              type="button"
-              className="count-row__item"
-              aria-pressed={options.gameCount === count}
-              onClick={() => setGameCount(count)}
-            >
-              {count}
-            </button>
-          ))}
-        </div>
-        <p className="hint">
-          {activeFilterCount === 0
-            ? t('draw.noFilters')
-            : t('draw.activeFilters', { count: activeFilterCount })}
-        </p>
-      </div>
-
-      <div className="card drum-card">
-        <DrawDrum
-          drawing={isDrawing}
-          highlightNumbers={highlightNumbers}
-          onSkip={finishDraw}
-          size="main"
-        />
-        {isDrawing && (
-          <button
-            type="button"
-            className="btn drum-card__skip-btn"
-            onClick={finishDraw}
-          >
-            {t('drum.skipButton')}
+    <div className="draw-layout">
+      <div className="draw-layout__machine">
+        <div className="card count-card">
+          <h2 className="section-title">{t('draw.gameCountTitle')}</h2>
+          <div className="count-row">
+            {GAME_COUNTS.map((count) => (
+              <button
+                key={count}
+                type="button"
+                className="count-row__item"
+                aria-pressed={options.gameCount === count}
+                disabled={isDrawing}
+                onClick={() => setGameCount(count)}
+              >
+                {count}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="count-card__filters" onClick={() => setTab('filter')}>
+            {activeFilterCount === 0 ? t('draw.noFilters') : t('draw.activeFilters', { count: activeFilterCount })}
           </button>
-        )}
+        </div>
+
+        <div className="card drum-card" ref={drumRef}>
+          <DrawDrum drawing={isDrawing} show={show} onSkip={finishDraw} size="main" />
+        </div>
       </div>
 
-      {failure && (
-        <div className="card failure" role="alert">
-          {failureMessage(failure, locale)}
-          <div style={{ marginTop: 10 }}>
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={() => setTab('filter')}
-            >
-              {t('draw.fixFilters')}
-            </button>
+      <div className="draw-layout__result">
+        {failure && (
+          <div className="card failure" role="alert">
+            {failureMessage(failure, locale)}
+            <div style={{ marginTop: 10 }}>
+              <button type="button" className="btn btn--ghost" onClick={() => setTab('filter')}>
+                {t('draw.fixFilters')}
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {!isDrawing && result ? (
-        <>
-          <ResultCard result={result} />
-          <div className="btn-row">
-            <button type="button" className="btn" onClick={handleShare}>
-              <ShareIcon size={15} />
-              {shareLabel}
-            </button>
-            <button type="button" className="btn" onClick={handleCopyLink}>
-              <CopyIcon size={15} />
-              {linkLabel}
-            </button>
+        {card && (
+          <div className="result-block" ref={resultRef}>
+            <ResultCard key={card.seed} result={card} revealed={isDrawing ? revealed : undefined} />
+            <div className={`btn-row${isDrawing ? ' is-hidden' : ''}`}>
+              <button type="button" className="btn" onClick={handleShare}>
+                <ShareIcon size={17} />
+                {shareLabel}
+              </button>
+              <button type="button" className="btn" onClick={handleCopyLink}>
+                <CopyIcon size={17} />
+                {linkLabel}
+              </button>
+            </div>
           </div>
-        </>
-      ) : (
-        !isDrawing &&
-        !failure && (
+        )}
+
+        {!card && !failure && (
           <p className="empty">
             {t('draw.emptyLine1')}
             <br />
             {t('draw.emptyLine2')}
           </p>
-        )
-      )}
+        )}
 
-      <div style={{ height: 12 }} />
-      <SeedBar />
-    </>
+        <SeedBar />
+      </div>
+    </div>
   );
 }
 
