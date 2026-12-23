@@ -44,10 +44,10 @@ describe('useI18n reactivity', () => {
       (typeof LOCALES)[number],
       { title: string; cta: string; drawTab: string }
     > = {
-      ko: { title: '당첨각', cta: '번호 뽑으러 가기', drawTab: '추첨' },
+      ko: { title: '당첨각', cta: '번호 뽑기', drawTab: '추첨' },
       ja: { title: '当選角', cta: '番号を選ぶ', drawTab: '抽選' },
       en: { title: 'Dangcheomgak', cta: 'Draw numbers', drawTab: 'Draw' },
-      zh: { title: '中奖阁', cta: '去选号', drawTab: '选号' },
+      zh: { title: '中奖阁', cta: '开始选号', drawTab: '选号' },
     };
 
     const order: (typeof LOCALES)[number][] = ['ko', 'ja', 'en', 'zh'];

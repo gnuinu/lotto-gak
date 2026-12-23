@@ -12,11 +12,6 @@
   --font-num: 'Pretendard Variable', Pretendard, ui-sans-serif, system-ui,
     -apple-system, sans-serif;
 
-  --wordmark-dot: #f5b92a;
-}
-
-[data-theme='light'] {
-  --wordmark-dot: #e5a000;
 }
 
 /* ── 로케일별 웹폰트 스택 & 자간/렌더링 최적화 ──────────────────────────── */
@@ -51,26 +46,20 @@ html:lang(zh) body {
 }
 
 /* ── 한국어 어절 단위 줄바꿈 (keep-all) ─────────────────────────────────── */
-html:lang(ko) .landing__headline,
 html:lang(ko) .landing__subcopy,
-html:lang(ko) .landing-link,
 html:lang(ko) .count-card__filters,
 html:lang(ko) .section-title,
 html:lang(ko) .hint,
 html:lang(ko) .empty,
 html:lang(ko) .field__label,
 html:lang(ko) .field__desc,
-html:lang(ko) .disclaimer,
-html:lang(ko) .drum-hint {
+html:lang(ko) .disclaimer {
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 
-/* ── 워드마크 스타일 (헤더 & 랜딩 공통) ─────────────────────────────────── */
-.app__title,
-.landing__brand-name {
-  display: inline-flex;
-  align-items: baseline;
+/* ── 워드마크 스타일 ─────────────────────────────────── */
+.app__title {
   font-weight: 800;
   letter-spacing: -0.038em;
   line-height: 1.08;
@@ -81,29 +70,17 @@ html:lang(ko) .drum-hint {
   font-size: 18px;
 }
 
-.landing__brand-name {
-  font-size: 19px;
-}
-
 html:lang(en) .app__title,
-html:lang(en) .landing__brand-name {
+html:lang(en) .landing__title {
   font-family: var(--font-display-en);
+}
+html:lang(en) .landing__title {
+  font-size: 34px;
+}
+html:lang(en) .app__title {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.045em;
-}
-
-.app__title::after,
-.landing__brand-name::after {
-  content: '';
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-left: 2px;
-  border-radius: 50%;
-  background: var(--wordmark-dot);
-  transform: translateY(-1px);
-  flex-shrink: 0;
 }
 
 .app__subtitle {

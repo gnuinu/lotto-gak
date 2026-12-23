@@ -24,8 +24,8 @@ export interface DrawShow {
 }
 
 const MIX_SEC = 1.1;
-const FIRST = { gap: 0.46, travel: 0.72 };
-const REST = { gap: 0.1, travel: 0.5 };
+const FIRST = { gap: 0.46, travel: 1.05 };
+const REST = { gap: 0.1, travel: 0.6 };
 const HOLD_SEC = 0.32;
 const CLEAR_SEC = 0.3;
 const TAIL_SEC = 0.35;

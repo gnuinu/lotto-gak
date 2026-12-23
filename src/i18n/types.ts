@@ -22,31 +22,22 @@ export interface Messages {
   'app.docDesc': string;
   'app.title': string;
   'app.subtitle': string;
-  'app.logoAlt': string;
   'app.backToHome': string;
   'app.dismissNotice': string;
 
   // Controls
-  'controls.themeToLight': string;
-  'controls.themeToDark': string;
-  'controls.motionOn': string;
-  'controls.motionOff': string;
-  'controls.soundOn': string;
-  'controls.soundOff': string;
+  'controls.open': string;
+  'controls.sound': string;
+  'controls.motion': string;
+  'controls.dark': string;
   'controls.languageLabel': string;
 
   // Landing
   'landing.headline': string;
-  'landing.subcopy': string;
   'landing.startCta': string;
   'landing.latest': string;
-  'landing.latestMore': string;
   'landing.feature1Title': string;
-  'landing.feature1Desc': string;
-  'landing.feature2Title': string;
-  'landing.feature2Desc': string;
   'landing.feature3Title': string;
-  'landing.feature3Desc': string;
 
   // Tabs
   'tabs.ariaLabel': string;
@@ -174,13 +165,10 @@ export interface Messages {
   'freq.footnote': string;
 
   // 45-ball drum
-  'drum.mixing': string;
   'drum.tapToSkip': string;
   'drum.skipButton': string;
-  'drum.dragHint': string;
   'drum.drawingAria': string;
   'drum.idleAria': string;
-  'drum.staticAria': string;
 
   // Ball aria
   'ball.aria': string;

@@ -13,164 +13,185 @@
   color: var(--accent-hi);
 }
 
-.controls-bar {
+/* 설정: 버튼 하나, 누르면 이름이 붙은 항목들 */
+.settings {
+  position: relative;
+  flex-shrink: 0;
+}
+.settings__button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin: -4px -10px -4px 0;
+  color: var(--text-2);
+  border-radius: var(--r-full);
+}
+.settings__button:hover,
+.settings__button[aria-expanded='true'] {
+  color: var(--text);
+}
+.settings__panel {
+  position: absolute;
+  top: 46px;
+  right: -4px;
+  z-index: 30;
+  width: 256px;
+  padding: 6px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+}
+.settings__row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.lang-select {
-  height: 36px;
-  padding: 0 6px 0 10px;
-  font: inherit;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: var(--text-2);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-full);
-}
-
-.icon-toggle {
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--r-full);
-  color: var(--text-2);
-  flex-shrink: 0;
-}
-
-.icon-toggle:hover {
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
   color: var(--text);
-  border-color: var(--accent-line);
+  text-align: left;
+}
+.settings__switch {
+  flex-shrink: 0;
+  width: 42px;
+  height: 26px;
+  padding: 3px;
+  border-radius: var(--r-full);
+  background: var(--text-3);
+  transition: background 0.16s ease;
+}
+.settings__switch::after {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.16s ease;
+}
+[aria-checked='true'] > .settings__switch {
+  background: var(--accent);
+}
+[aria-checked='true'] > .settings__switch::after {
+  transform: translateX(16px);
+}
+.settings__select {
+  min-height: 36px;
+  padding: 0 4px 0 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 0;
+  border-radius: var(--r-sm);
+}
+.settings__button:focus-visible,
+.settings__row:focus-visible,
+.settings__select:focus-visible {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: -2px;
 }
 
 /* ── 표지 화면 (LandingScreen) ───────────────────────── */
+.landing {
+  min-height: 100svh;
+}
 .landing__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 16px 16px 8px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 20px 0;
 }
-
 .landing__main {
   flex: 1;
-  padding: 16px 20px 28px;
-  display: grid;
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
 }
-
-.landing__hero {
-  display: grid;
-  gap: 18px;
-  justify-items: center;
+/* 추첨기가 화면 높이에 맞춰 커지고 작아져서 뽑기 버튼은 늘 첫 화면에 보인다 */
+.landing__drum {
+  width: min(100%, clamp(190px, 32svh, 440px));
+}
+.landing__words {
+  width: 100%;
+  max-width: 400px;
   text-align: center;
 }
-
-.landing__headline {
-  margin: 0 0 10px;
-  font-size: clamp(30px, 8.4vw, 46px);
+.landing__title {
+  margin: 8px 0 0;
+  font-size: 44px;
   font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.04em;
-  text-wrap: balance;
+  line-height: 1.15;
+  letter-spacing: -0.05em;
 }
-
 .landing__subcopy {
-  margin: 0;
-  max-width: 34em;
+  margin: 6px 0 0;
   color: var(--text-2);
-  line-height: 1.6;
-  text-wrap: pretty;
 }
-
 .landing__cta {
-  margin-top: 18px;
+  margin-top: 16px;
+}
+.landing__links {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+.landing__links button {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.landing__links button:hover {
+  color: var(--text);
 }
 
-.landing__drum {
-  width: min(84vw, 340px);
-}
-
+/* 최근 당첨 번호 한 줄. 통째로 누르면 당첨 화면으로 간다 */
 .latest {
-  padding: 18px 20px 6px;
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-lg);
-}
-.latest--loading {
-  min-height: 190px;
+  display: block;
+  width: 100%;
+  min-height: 92px;
+  margin-top: 8px;
+  padding: 14px 0 6px;
+  border-top: 1px solid var(--line-soft);
 }
 .latest__head {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 2px 12px;
-  margin-bottom: 14px;
+  font-size: var(--fs-sm);
 }
-.latest__head h2 {
-  margin: 0;
-  font-size: var(--fs-lg);
-  letter-spacing: -0.02em;
+.latest__head b {
+  font-weight: 600;
 }
 .latest__head span {
-  font-size: var(--fs-sm);
   color: var(--text-3);
 }
-.latest__more {
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  margin-top: 10px;
-  border-top: 1px solid var(--line-soft);
-  font-weight: 600;
-  color: var(--accent-hi);
-}
-
-.landing__links {
+.latest__balls {
   display: grid;
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-lg);
-  overflow: hidden;
-}
-.landing-link {
-  display: flex;
+  grid-template-columns: repeat(6, 1fr) 10px 1fr;
   align-items: center;
-  gap: 16px;
-  padding: 14px 20px;
-  text-align: left;
+  gap: 7px;
+  margin-top: 10px;
 }
-.landing-link + .landing-link {
-  border-top: 1px solid var(--line-soft);
+.latest__plus {
+  color: var(--text-3);
 }
-.landing-link:hover {
-  background: var(--surface-2);
-}
-.landing-link:focus-visible {
+.landing__links button:focus-visible,
+.latest:focus-visible {
   outline: 2px solid var(--accent-hi);
-  outline-offset: -2px;
-}
-.landing-link svg {
-  flex-shrink: 0;
-  color: var(--accent-hi);
-}
-.landing-link b,
-.landing-link span span {
-  display: block;
-}
-.landing-link span span {
-  font-size: var(--fs-sm);
-  color: var(--text-2);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
 }
 
 .landing__footer {
-  padding: 0 20px calc(18px + var(--safe-bottom));
+  padding: 0 24px calc(14px + var(--safe-bottom));
 }

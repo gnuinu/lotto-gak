@@ -1,72 +1,50 @@
-import { useI18n, type MessageKey } from '../i18n/index.ts';
-import type { TabId } from '../store/useLottoStore.ts';
-import { useMotion } from '../store/useMotion.ts';
+import { useI18n } from '../i18n/index.ts';
+import { useLottoStore, type TabId } from '../store/useLottoStore.ts';
 import { ControlsBar } from './ControlsBar.tsx';
 import { DrawDrum } from './DrawDrum.tsx';
 import { HomeLink } from './HomeLink.tsx';
-import { BarChartIcon, HistoryIcon, SparkleIcon } from './Icons.tsx';
 import { LatestDraw } from './LatestDraw.tsx';
 
 interface Props {
   onStart: (tab: TabId) => void;
 }
 
-const LINKS: { tab: TabId; Icon: typeof SparkleIcon; title: MessageKey; desc: MessageKey }[] = [
-  { tab: 'filter', Icon: SparkleIcon, title: 'landing.feature1Title', desc: 'landing.feature1Desc' },
-  { tab: 'win', Icon: BarChartIcon, title: 'landing.feature2Title', desc: 'landing.feature2Desc' },
-  { tab: 'history', Icon: HistoryIcon, title: 'landing.feature3Title', desc: 'landing.feature3Desc' },
-];
-
+/** 표지: 추첨기, 뽑기 버튼, 최근 당첨 번호. 나머지는 안쪽 화면에 맡긴다. */
 export function LandingScreen({ onStart }: Props) {
   const t = useI18n((s) => s.t);
-  const motionEnabled = useMotion((s) => s.enabled);
-  const logoSrc = `${import.meta.env.BASE_URL}favicon.svg`;
+
+  const drawNow = () => {
+    onStart('draw');
+    useLottoStore.getState().startDraw();
+  };
 
   return (
     <div className="app landing">
       <header className="landing__header">
-        <div className="app__brand">
-          <HomeLink className="landing__home" />
-          <img
-            src={logoSrc}
-            alt={t('app.logoAlt')}
-            className="app__logo"
-            width={30}
-            height={30}
-          />
-          <span className="landing__brand-name">{t('app.title')}</span>
-        </div>
-        <ControlsBar compact />
+        <HomeLink className="landing__home" />
+        <ControlsBar />
       </header>
 
       <main className="landing__main">
-        <div className="landing__hero">
-          <div className="landing__words">
-            <h1 className="landing__headline">{t('landing.headline')}</h1>
-            <p className="landing__subcopy">{t('landing.subcopy')}</p>
-            <button type="button" className="btn--primary landing__cta" onClick={() => onStart('draw')}>
-              {t('landing.startCta')}
-            </button>
-          </div>
-          <div className="landing__drum">
-            <DrawDrum size="compact" introMixMs={2600} interactive />
-            {motionEnabled && <p className="drum-hint">{t('drum.dragHint')}</p>}
-          </div>
+        <div className="landing__drum">
+          <DrawDrum size="compact" introMixMs={2400} interactive />
         </div>
-
-        <LatestDraw onOpen={() => onStart('win')} />
-
-        <nav className="landing__links" aria-label={t('tabs.ariaLabel')}>
-          {LINKS.map(({ tab, Icon, title, desc }) => (
-            <button key={tab} type="button" className="landing-link" onClick={() => onStart(tab)}>
-              <Icon size={24} />
-              <span>
-                <b>{t(title)}</b>
-                <span>{t(desc)}</span>
-              </span>
+        <div className="landing__words">
+          <h1 className="landing__title">{t('app.title')}</h1>
+          <p className="landing__subcopy">{t('landing.headline')}</p>
+          <button type="button" className="btn--primary landing__cta" onClick={drawNow}>
+            {t('landing.startCta')}
+          </button>
+          <nav className="landing__links" aria-label={t('tabs.ariaLabel')}>
+            <button type="button" onClick={() => onStart('filter')}>
+              {t('landing.feature1Title')}
             </button>
-          ))}
-        </nav>
+            <button type="button" onClick={() => onStart('history')}>
+              {t('landing.feature3Title')}
+            </button>
+          </nav>
+          <LatestDraw onOpen={() => onStart('win')} />
+        </div>
       </main>
 
       <footer className="landing__footer">

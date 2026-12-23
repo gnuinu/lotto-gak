@@ -40,8 +40,6 @@ export function App() {
     );
   }
 
-  const logoSrc = `${import.meta.env.BASE_URL}favicon.svg`;
-
   return (
     <div className="app">
       <header className="app__header">
@@ -52,19 +50,12 @@ export function App() {
           aria-label={t('app.backToHome')}
           title={t('app.backToHome')}
         >
-          <img
-            src={logoSrc}
-            alt={t('app.logoAlt')}
-            className="app__logo"
-            width={30}
-            height={30}
-          />
           <div className="app__titles">
             <h1 className="app__title">{t('app.title')}</h1>
             <p className="app__subtitle">{t('app.subtitle')}</p>
           </div>
         </button>
-        <ControlsBar compact />
+        <ControlsBar />
       </header>
 
       <Tabs />

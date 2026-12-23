@@ -50,6 +50,7 @@ export function DrawPanel() {
     () => (pendingResult ? buildDrawShow(pendingResult.games.map((g) => g.numbers)) : null),
     [pendingResult],
   );
+  const placed = result ? result.games[result.games.length - 1].numbers : null;
   const [revealed, setRevealed] = useState(0);
   const drumRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -69,6 +70,12 @@ export function DrawPanel() {
     else if (wasDrawing.current) resultRef.current?.scrollIntoView({ behavior, block: 'nearest' });
     wasDrawing.current = isDrawing;
   }, [isDrawing]);
+
+  // 애니메이션을 껐으면 섞는 장면 없이 바로 나오므로, 방금 뽑은 결과가 보이는 자리로 간다
+  useEffect(() => {
+    if (!result || useMotion.getState().enabled || Date.now() - result.createdAt > 1500) return;
+    resultRef.current?.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+  }, [result]);
 
   const handleShare = async () => {
     if (!result) return;
@@ -131,7 +138,7 @@ export function DrawPanel() {
         </div>
 
         <div className="card drum-card" ref={drumRef}>
-          <DrawDrum drawing={isDrawing} show={show} onSkip={finishDraw} size="main" />
+          <DrawDrum show={isDrawing ? show : null} placed={placed} onSkip={finishDraw} size="main" />
         </div>
       </div>
 

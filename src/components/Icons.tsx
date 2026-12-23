@@ -184,3 +184,14 @@ export function VolumeOffIcon({ size = 16, className }: IconProps) {
     </svg>
   );
 }
+
+/** 조절 손잡이 두 개: 설정 */
+export function SettingsIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg {...baseProps(size, className)}>
+      <path d="M4 8h8M18 8h2M4 16h2M12 16h8" />
+      <circle cx="15" cy="8" r="3" />
+      <circle cx="9" cy="16" r="3" />
+    </svg>
+  );
+}

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { latestDraw } from '../domain/index.ts';
 import { useI18n } from '../i18n/index.ts';
 import { useLottoStore } from '../store/useLottoStore.ts';
-import { WinningNumbers } from './WinningNumbers.tsx';
+import { BallView } from './BallView.tsx';
 
 /** 표지의 최근 당첨 번호. 데이터가 없으면 아무것도 그리지 않는다. */
 export function LatestDraw({ onOpen }: { onOpen: () => void }) {
@@ -22,17 +22,22 @@ export function LatestDraw({ onOpen }: { onOpen: () => void }) {
   if (!latest) return status === 'unavailable' ? null : <div className="latest latest--loading" />;
 
   const day = new Date(`${latest.date}T00:00:00`);
-  const date = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', weekday: 'long' }).format(day);
+  const date = new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric' }).format(day);
   return (
-    <section className="latest">
-      <div className="latest__head">
-        <h2>{t('landing.latest', { round: latest.round })}</h2>
+    <button type="button" className="latest" onClick={onOpen}>
+      <span className="latest__head">
+        <b>{t('landing.latest', { round: latest.round })}</b>
         <span>{date}</span>
-      </div>
-      <WinningNumbers draw={latest} />
-      <button type="button" className="latest__more" onClick={onOpen}>
-        {t('landing.latestMore')}
-      </button>
-    </section>
+      </span>
+      <span className="latest__balls">
+        {latest.numbers.map((n) => (
+          <BallView key={n} n={n} size="fluid" />
+        ))}
+        <span className="latest__plus" aria-hidden="true">
+          +
+        </span>
+        <BallView n={latest.bonus} size="fluid" />
+      </span>
+    </button>
   );
 }

@@ -22,6 +22,10 @@ src/
   store/       Zustand. 도메인 호출과 화면 상태만 담당
   components/  화면. 도메인 규칙을 다시 구현하지 않는다
   lib/         UI 쪽 헬퍼(색상표, 문구 변환, localStorage, 공유, 데이터 로딩)
+    drum/      3D 추첨기. 외부 라이브러리 없이 WebGL2 로 직접 그린다
+      physics.ts  공 45개의 움직임 (순수 계산, 테스트 있음)
+      scene.ts    셰이더와 입체. 공 색은 ballColor(), 번호 면 순서는 physics.ts 의 PRINTS 와 같아야 한다
+      machine.ts  시간표(drawShow.ts)대로 공 내보내기, 집어 던지기, 다 멈추면 그리기 중지
   styles/      global.css
 scripts/
   gen-icons.mjs    PWA 아이콘 생성
@@ -81,9 +85,10 @@ GitHub Pages 는 SPA fallback 이 없어 딥링크가 404 가 된다. 그래서 
 단일 진실 공급원은 `src/lib/ballColor.ts` 의 `ballColor(n)` 이다. 색상 값을 CSS 나
 컴포넌트에 다시 적어 넣지 말고 이 함수를 쓴다.
 
-공은 원형, 숫자는 **흰색 볼드**. 어두운 배경(`--bg`) 위에서 대비를 잃지 않도록
-`.ball` 클래스가 안쪽 그림자와 텍스트 그림자로 테두리를 만들어 준다. 특히
-`#AAAAAA`(31–40) 위의 흰 숫자는 대비가 빠듯하므로 `text-shadow` 를 지우지 말 것.
+공은 원형, 숫자는 **흰색 볼드**. 화면 속 작은 공(`.ball`)은 추첨기와 같은 조명을 구워 둔
+`src/assets/ball-light.webp`(명암만 있고 색은 없다)를 규격 색 위에 얹은 것이다. 색을 그림에 굽지 않는다.
+특히 `#AAAAAA`(31–40) 위의 흰 숫자는 대비가 빠듯하므로 `text-shadow` 를 지우지 말 것.
+3D 공도 같은 이유로 숫자 둘레를 살짝 어둡게 한다.
 
 ## 디자인 토큰과 색 규칙
 
@@ -113,6 +118,8 @@ GitHub Pages 는 SPA fallback 이 없어 딥링크가 404 가 된다. 그래서 
 
 ## UX 규칙
 
+- **표지는 추첨기, 뽑기 버튼, 최근 당첨 번호만.** 설명 문장이나 기능 소개 상자를 다시 늘리지 않는다.
+  "번호 뽑기"는 추첨 화면으로 가서 바로 뽑기 시작한다. 설정은 버튼 하나(`ControlsBar`)에 모은다.
 - **하단 바 높이를 상수로 박지 않는다.** 고지 문구는 화면 폭·글자 크기에 따라 줄 수가
   달라진다. `BottomBar` 가 `ResizeObserver` 로 실제 높이를 재서 `--bottom-bar-h` 에
   넣고, 본문은 그만큼 아래 여백을 둔다. 상수로 두었더니 실제로 콘텐츠가 가려졌다.

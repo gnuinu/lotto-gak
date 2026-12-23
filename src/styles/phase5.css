@@ -44,14 +44,7 @@
   background: var(--surface-2);
 }
 
-/* ── 45개 공 유리 돔 추첨기 (DrawDrum) ───────────────── */
-.drum-hint {
-  margin: 4px 0 0;
-  font-size: var(--fs-sm);
-  color: var(--text-2);
-  text-align: center;
-}
-
+/* ── 3D 추첨기 (DrawDrum). 비율은 lib/drum/scene.ts 의 VIEWS 와 같다 ── */
 .drum-machine {
   position: relative;
   margin: 0 auto;
@@ -60,16 +53,24 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 받침까지 280 x 352. 화면이 낮으면 높이에 맞춰 줄인다 */
+/* 화면이 낮으면 높이에 맞춰 줄인다 */
 .drum-machine--main {
-  width: min(100%, 440px, 43vh);
+  width: min(100%, 440px, 46svh);
   min-width: 250px;
 }
-.drum-machine--main .drum-machine__canvas {
-  aspect-ratio: 280 / 352;
+.drum-machine--main .drum-machine__stage {
+  aspect-ratio: 0.86;
 }
-.drum-machine--compact .drum-machine__canvas {
-  aspect-ratio: 1;
+.drum-machine--compact .drum-machine__stage {
+  aspect-ratio: 0.82;
+}
+
+.drum-machine__flat {
+  display: block;
+  width: 60%;
+  height: 100%;
+  margin: 0 auto;
+  object-fit: contain;
 }
 
 .drum-machine--drawing {
@@ -83,7 +84,6 @@
 }
 
 .drum-machine--interactive .drum-machine__canvas {
-  touch-action: none;
   cursor: grab;
 }
 
@@ -95,10 +95,6 @@
   margin: 4px 0 0;
   text-align: center;
   font-size: var(--fs-sm);
-  font-weight: 700;
-}
-.drum-machine__status span {
-  font-weight: 500;
   color: var(--text-2);
 }
 
@@ -118,28 +114,44 @@
     align-items: start;
   }
   .landing__main {
-    grid-template-columns: 1fr 1fr;
-    align-content: center;
-    gap: 24px;
-  }
-  .landing__hero {
-    grid-column: 1 / -1;
-    grid-template-columns: 1.1fr 1fr;
-    align-items: center;
-    text-align: left;
-    gap: 32px;
+    flex-direction: row-reverse;
+    gap: 72px;
   }
   .landing__drum {
-    width: min(100%, 420px, 52vh);
+    width: min(46%, 62svh);
+  }
+  .landing__words {
+    text-align: left;
+  }
+  .landing__title {
+    margin-top: 0;
+    font-size: 76px;
+  }
+  html:lang(en) .landing__title {
+    font-size: 54px;
+  }
+  .landing__subcopy {
+    margin-top: 12px;
+    font-size: var(--fs-xl);
   }
   .landing__cta {
-    max-width: 300px;
+    margin-top: 32px;
+  }
+  .landing__links {
+    justify-content: flex-start;
+    margin: 8px 0 0 -14px;
+  }
+  .latest {
+    margin-top: 24px;
+    padding-top: 20px;
   }
 }
 
-/* ── 3D 볼 & 카드 광택 미세 보정 ─────────────────────── */
+/* ── 로또 공: 추첨기와 같은 조명을 구워 둔 층을 규격 색 위에 얹는다 ── */
 .ball {
-  background-image: var(--ball-overlay);
+  background-image: url('../assets/ball-light.webp');
+  background-position: center;
+  background-size: 104%;
   box-shadow: var(--ball-shadow);
   text-shadow: var(--ball-text-shadow);
 }

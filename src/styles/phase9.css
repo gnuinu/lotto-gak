@@ -1,9 +1,6 @@
 /* ── Phase 9: Final UX, Accessibility & Mobile Polish ────────────────────── */
 
 /* 키보드 포커스 가시성 강화 (다크/라이트 공통) */
-.icon-toggle:focus-visible,
-.lang-select:focus-visible,
-.latest__more:focus-visible,
 .count-card__filters:focus-visible,
 .tabs__item:focus-visible,
 .btn:focus-visible,
@@ -18,15 +15,6 @@
   outline-offset: 2px;
 }
 
-.icon-toggle[aria-pressed='false'] {
-  color: var(--text-3);
-}
-
-[data-theme='light'] .icon-toggle[aria-pressed='false'] {
-  color: #6b7385;
-  border-color: #d6dce8;
-}
-
 /* 빈 상태 가독성·여백 다듬기 */
 .empty {
   padding: 26px 18px;
@@ -36,11 +24,7 @@
   line-height: 1.6;
 }
 
-/* 모바일 좁은 화면 컨트롤·헤더·히스토리 줄바꿈 여유 확보 */
-.controls-bar {
-  gap: 5px;
-}
-
+/* 모바일 좁은 화면 줄바꿈 여유 확보 */
 .history-item__head {
   flex-wrap: wrap;
   row-gap: 6px;
@@ -56,7 +40,6 @@
 }
 
 @media (max-width: 390px) {
-  .landing__header,
   .app__header {
     padding-left: 12px;
     padding-right: 12px;
@@ -71,13 +54,7 @@
   width: 44px;
   height: 44px;
   flex-shrink: 0;
-  margin: -6px -8px -6px -10px;
-}
-
-@media (max-width: 350px) {
-  .landing__header .app__logo {
-    display: none;
-  }
+  margin-left: -10px;
 }
 
 /* 넓은 화면에서 번호판과 당첨 공이 필요 이상으로 커지지 않게 한다 */
@@ -93,25 +70,17 @@
     width: 48px;
   }
   .drum-machine--main {
-    width: min(100%, 440px, 36vh);
+    width: min(100%, 440px, 44svh);
   }
 }
 
 /* 영문 이름은 길어서 좁은 화면에서 버튼을 밀어낸다 */
 @media (max-width: 480px) {
-  html:lang(en) .landing__brand-name,
   html:lang(en) .app__title {
     font-size: 15px;
   }
-  html:lang(en) .landing__header .controls-bar {
-    gap: 4px;
-  }
-  html:lang(en) .landing__header .app__logo {
-    display: none;
-  }
 }
 
-html:lang(ja) .landing__headline,
 html:lang(ja) .landing__subcopy {
   word-break: auto-phrase;
 }
