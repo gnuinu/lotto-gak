@@ -1,3 +1,4 @@
+/// <reference lib="webworker" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -43,9 +44,30 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json}'],
-        navigateFallback: '/lotto-gak/index.html',
+        // 화면(HTML)은 저장본보다 서버의 것을 먼저 쓴다. 저장본을 먼저 주면 업데이트한 뒤
+        // 첫 방문마다 예전 화면이 뜬다. 연결이 없거나 3초 안에 답이 없으면 저장본을 쓴다.
+        directoryIndex: null,
+        navigateFallback: null,
         cleanupOutdatedCaches: true,
         runtimeCaching: [
+          {
+            urlPattern: ({ request, sameOrigin }) => sameOrigin && request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'page',
+              networkTimeoutSeconds: 3,
+              plugins: [
+                {
+                  // GitHub Pages는 HTML도 10분 동안 브라우저에 남긴다. 바뀌었는지 늘 물어본다.
+                  requestWillFetch: async ({ request }) => new Request(request, { cache: 'no-cache' }),
+                  // 따로 저장하지 않는다. 코드와 짝이 맞는 것은 함께 받아 둔 index.html뿐이다.
+                  cacheWillUpdate: async () => null,
+                  cachedResponseWillBeUsed: async () =>
+                    caches.match(new URL('index.html', location.href).href, { ignoreSearch: true }),
+                },
+              ],
+            },
+          },
           {
             urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/orioncactus\/pretendard/,
             handler: 'CacheFirst',
