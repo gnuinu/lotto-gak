@@ -65,15 +65,17 @@ function pathOf(from: Vec3, slot: number, p: number): Vec3 {
   }
   if (p < 0.4) {
     const t = ramp(0.28, 0.4, p);
-    return [0, mix(-1.02, CHUTE[1], t), mix(0, 0.5, t)];
+    return [0, mix(-1.02, CHUTE[1], t), mix(0, 0.45, t)];
   }
   const to = slotPosition(slot);
   const out = ramp(0.4, 0.6, p);
   const roll = ramp(0.5, 0.9, p);
   const side = roll * roll * (3 - 2 * roll);
   const hop = ramp(0.8, 1, p);
-  const y = mix(mix(CHUTE[1], LANE[1], out * out), to[1], hop) + Math.sin(hop * Math.PI) * 0.13;
-  return [mix(0, to[0], side), y, mix(mix(0.5, LANE[2], out), to[2], hop * hop * (3 - 2 * hop))];
+  // 구멍 턱을 다 지난 다음에 떨어진다
+  const z = mix(0.45, LANE[2], out);
+  const y = mix(mix(CHUTE[1], LANE[1], ramp(CHUTE[2], LANE[2], z) ** 1.5), to[1], hop) + Math.sin(hop * Math.PI) * 0.13;
+  return [mix(0, to[0], side), y, mix(z, to[2], hop * hop * (3 - 2 * hop))];
 }
 
 export function createDrumMachine(host: HTMLElement, options: { view: SceneView; interactive: boolean; onGrab?: (on: boolean) => void }): DrumMachine | null {
@@ -81,9 +83,10 @@ export function createDrumMachine(host: HTMLElement, options: { view: SceneView;
   // React 가 같은 자리에 다시 만들어도 되도록 캔버스는 매번 새로 만든다
   const canvas = document.createElement('canvas');
   canvas.className = 'drum-machine__canvas';
+  const appear = () => canvas.classList.add('is-ready');
   let scene: DrumScene | null = null;
   try {
-    scene = createDrumScene(canvas, view);
+    scene = createDrumScene(canvas, view, appear);
   } catch (error) {
     console.error(error);
   }
@@ -346,7 +349,7 @@ export function createDrumMachine(host: HTMLElement, options: { view: SceneView;
   };
   const onRestored = () => {
     try {
-      scene = createDrumScene(canvas, view);
+      scene = createDrumScene(canvas, view, appear);
     } catch {
       scene = null;
     }

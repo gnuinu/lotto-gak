@@ -78,9 +78,15 @@
 }
 
 .drum-machine__canvas {
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
   width: 100%;
   height: auto;
   display: block;
+}
+
+.drum-machine__canvas.is-ready {
+  opacity: 1;
 }
 
 .drum-machine--interactive .drum-machine__canvas {

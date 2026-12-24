@@ -25,10 +25,12 @@ src/
     drum/      3D 추첨기. 외부 라이브러리 없이 WebGL2 로 직접 그린다
       physics.ts  공 45개의 움직임 (순수 계산, 테스트 있음)
       scene.ts    셰이더와 입체. 공 색은 ballColor(), 번호 면 순서는 physics.ts 의 PRINTS 와 같아야 한다
+      shape.ts    받침대 단면과 조명 값. scripts/drum-bake.py 가 만든다. 손으로 고치지 않는다
       machine.ts  시간표(drawShow.ts)대로 공 내보내기, 집어 던지기, 다 멈추면 그리기 중지
   styles/      global.css
 scripts/
   gen-icons.mjs    PWA 아이콘 생성
+  drum-bake.py     추첨기 모양과 빛을 블렌더로 만든다 (모양이나 조명을 바꿀 때만 손으로 실행)
   update-draws.mjs 당첨 번호 수집 (CI 전용. 앱은 이 코드를 쓰지 않는다)
 ```
 
@@ -89,6 +91,21 @@ GitHub Pages 는 SPA fallback 이 없어 딥링크가 404 가 된다. 그래서 
 `src/assets/ball-light.webp`(명암만 있고 색은 없다)를 규격 색 위에 얹은 것이다. 색을 그림에 굽지 않는다.
 특히 `#AAAAAA`(31–40) 위의 흰 숫자는 대비가 빠듯하므로 `text-shadow` 를 지우지 말 것.
 3D 공도 같은 이유로 숫자 둘레를 살짝 어둡게 한다.
+
+### 추첨기 모양과 빛 (블렌더)
+
+받침대, 금속 테, 받침의 모양과 그늘, 반사는 블렌더에서 미리 계산해 `shape.ts` 와
+`src/assets/drum-{light,studio,floor}.webp` 로 커밋해 둔다. 앱 빌드와 CI 에는 블렌더가 필요 없다.
+
+```bash
+blender -b --factory-startup --python-exit-code 1 -P scripts/drum-bake.py            # 1분쯤
+blender -b --factory-startup --python-exit-code 1 -P scripts/drum-bake.py -- quick   # 초안
+```
+
+- 네 파일은 한 벌이다. 하나만 바꾸거나 되돌리지 않는다.
+- 조명을 옮길 때는 공에 비친 상이 숫자와 겹치지 않는지 본다. 숫자 옆에 세로로 긴 상이 오면 괄호처럼 읽힌다.
+- 구멍 자리(`CHUTE`)나 받침 높이를 바꾸면 `machine.ts` 의 `pathOf()` 도 함께 본다. 공이 턱을 뚫고 지나갈 수 있다.
+- 그림을 못 받아도 추첨기는 단순한 빛으로 돌아간다. 이 동작을 깨지 않는다.
 
 ## 디자인 토큰과 색 규칙
 

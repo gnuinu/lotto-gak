@@ -1,10 +1,16 @@
 /**
  * 추첨기를 WebGL2 로 그린다. 외부 라이브러리 없이 유리구, 받침대, 공 45개, 받침 여섯 칸을 만든다.
+ * 받침대의 모양과 빛은 블렌더에서 미리 계산해 둔 것이다(scripts/drum-bake.py → shape.ts, drum-*.webp).
  * 공은 삼각형이 아니라 화면 점마다 구를 계산해서 그리므로 아무리 커도 테두리가 매끈하다.
  * 좌표는 physics.ts 와 같다(통 안쪽 반지름 1, y 위, z 앞).
  */
+import floorUrl from '../../assets/drum-floor.webp';
+import lightUrl from '../../assets/drum-light.webp';
+import studioUrl from '../../assets/drum-studio.webp';
 import { ballColor } from '../ballColor.ts';
 import { facingTurn, type Quat, type Vec3 } from './physics.ts';
+import { SHAPE } from './shape.ts';
+import type { DrumShape } from './shapeTypes.ts';
 
 export interface SceneBall {
   id: number;
@@ -35,13 +41,9 @@ export const TRAY_TOP = -1.63;
 const TRAY_Z = 1.34;
 export const slotPosition = (slot: number): Vec3 => [(slot - 2.5) * 0.43, TRAY_TOP + TRAY_R * 0.66, TRAY_Z];
 /** 받침대 앞 구멍 */
-export const CHUTE: Vec3 = [0, -1.33, 0.62];
+export const CHUTE: Vec3 = [0, -1.315, 0.9];
 
 const MAX_BALLS = 45;
-const FLOOR = -1.74;
-/** 강조색(--accent) 계열의 도장. 빛을 받으면 앱 아이콘의 보라와 같아 보인다. */
-const PAINT: Vec3 = [0.115, 0.075, 0.62];
-
 const VIEWS = {
   // 표지: 추첨기만
   compact: { aspect: 0.82, fov: 0.394, eye: [0, 0.75, 8.6] as Vec3, at: [0, -0.32, 0] as Vec3 },
@@ -59,23 +61,28 @@ precision highp float;
 precision highp int;
 `;
 
-/** 사진 스튜디오처럼 큰 조명 상자 셋을 둔 방. 반짝이는 것은 전부 이것을 비춘다. */
+const glsl = (v: readonly number[]) => `vec${v.length}(${v.map((x) => x.toFixed(4)).join(',')})`;
+const { light: LIGHT, studio: STUDIO_MAP, chute: HOLE, well: WELL, pill: PILL, floor: GROUND } = SHAPE;
+/** 둥근 물체에 닿는 빛 (구면 조화 함수) */
+const sh = (name: string, k: readonly (readonly number[])[]) =>
+  `vec3 ${name}(vec3 n){return max(${glsl(k[0])}+${glsl(k[1])}*n.y+${glsl(k[2])}*n.z+${glsl(k[3])}*n.x+${glsl(k[4])}*(n.x*n.y)+${glsl(k[5])}*(n.y*n.z)+${glsl(k[6])}*(3.*n.z*n.z-1.)+${glsl(k[7])}*(n.x*n.z)+${glsl(k[8])}*(n.x*n.x-n.y*n.y),0.);}`;
+
+/** 블렌더로 찍은 사진 스튜디오. 반짝이는 것은 전부 이것을 비춘다. rough 가 클수록 흐린 단계를 읽는다. */
 const STUDIO = `
 uniform vec3 uEye;
 uniform float uDark;
-const vec3 KEY=vec3(-.46,.74,.49);
-vec3 lin(vec3 c){return pow(c,vec3(2.2));}
-float box(vec3 d,vec3 n,vec3 u,vec2 half_,float soft){float k=dot(d,n);if(k<=0.)return 0.;vec3 r=cross(u,n);vec2 p=vec2(dot(d,r),dot(d,u))/k;vec2 e=smoothstep(half_+soft,half_-soft,abs(p));return e.x*e.y;}
+uniform sampler2D uStudio;
+const vec3 KEY=${glsl(LIGHT.key)};
+${sh('fromKey', LIGHT.shKey)}
+${sh('fromRest', LIGHT.shRest)}
 vec3 studio(vec3 d,float rough){
-  float s=.05+rough*.9;
-  float up=d.y*.5+.5;
-  vec3 c=mix(vec3(.10,.105,.13),vec3(.52,.55,.62),smoothstep(.0,1.,up))*mix(1.,.62,uDark);
-  c+=vec3(1.,.975,.94)*5.2*box(d,normalize(vec3(-.52,.70,.50)),normalize(vec3(.1,.55,-.72)),vec2(.42,.34),s)/(1.+rough*2.6);
-  c+=vec3(.86,.92,1.)*2.3*box(d,normalize(vec3(.93,.16,.34)),vec3(0,1,0),vec2(.12,.85),s)/(1.+rough*2.);
-  c+=vec3(.90,.92,1.)*1.6*box(d,normalize(vec3(-.6,.25,-.76)),vec3(0,1,0),vec2(.35,.6),s*1.4);
-  return c;
+  float l=rough<.14?rough/.14:rough<.28?1.+(rough-.14)/.14:rough<.5?2.+(rough-.28)/.22:3.+(rough-.5)/.3;
+  vec3 e=textureLod(uStudio,vec2(atan(d.x,-d.z)*.1591549+.5,.5-asin(clamp(d.y,-1.,1.))*.3183099),l).rgb;
+  vec3 c=${STUDIO_MAP.lo.toFixed(4)}*exp(e*${Math.log(STUDIO_MAP.hi / STUDIO_MAP.lo).toFixed(4)});
+  return c*mix(1.,mix(.35,.86,smoothstep(-.12,.12,d.y)),uDark);
 }
-vec3 amb(vec3 n){return mix(vec3(.30,.30,.33),vec3(.78,.80,.86),n.y*.5+.5)*mix(1.,.80,uDark);}
+/** 옆에 아무것도 없을 때 닿는 빛 가운데 큰 조명을 뺀 나머지 */
+vec3 amb(vec3 n){return fromRest(n)*mix(1.,mix(.55,.86,n.y*.5+.5),uDark);}
 vec3 film(vec3 c){c=max(c,0.);c=mix(c,1.-exp(-c*1.25),smoothstep(.55,1.6,max(c.r,max(c.g,c.b))));return pow(clamp(c,0.,1.),vec3(1./2.2));}
 float fres(float c,float f0){return f0+(1.-f0)*pow(clamp(1.-c,0.,1.),5.);}
 `;
@@ -92,6 +99,11 @@ void crowd(vec3 P,vec3 N,int self,out float ao,out float sh,out vec3 bleed){
     float o=clamp(nl*.5+.5*sqrt(h2),0.,1.)*h2*smoothstep(-sqrt(h2),sqrt(h2),nl)*1.15;ao*=1.-min(o,.92);bleed+=uTint[i]*o;
     float b=dot(v,KEY);if(b>0.){float d=sqrt(max(0.,l2-b*b))-r;sh*=mix(.16,1.,smoothstep(-.10,.10+b*.12,d));}
   }}
+/** 표면에 비친 공. 비치는 것이 없으면 seen 을 그대로 돌려준다 */
+vec3 mirrored(vec3 P,vec3 r,int self,float reach,vec3 seen){
+  float near=1e3;for(int i=0;i<uCount;i++){if(i==self)continue;vec3 v=uBall[i].xyz-P;float k=dot(v,r);if(k<=0.||k>reach)continue;float d2=dot(v,v)-k*k,rr=uBall[i].w*uBall[i].w;
+    if(d2<rr&&k<near){near=k;vec3 h=normalize(r*(k-sqrt(rr-d2))-v);seen=uTint[i]*(amb(h)*.8+fromKey(h)*.7);}}
+  return seen;}
 `;
 
 const BALL_VS = `${HEAD}
@@ -118,43 +130,52 @@ void main(){
   vec3 L=back(vR,N);float id=floor(vC.w),ink;vec2 uv=printed(L,back(vR,normalize(uEye-vP.xyz)),clamp((vC.w-id)*2.,0.,1.),ink);vec4 num=number(uv,id)*ink;
   float ao,sh;vec3 bleed;crowd(P+N*.002,N,vI,ao,sh,bleed);
   vec3 base=vC.rgb;base=mix(base,base*.52,num.g*.75);base=mix(base,vec3(.97),num.r);
-  float ndl=max(dot(N,KEY),0.),wrap=pow(max(dot(N,KEY)*.62+.38,0.),1.4);
-  vec3 c=base*(amb(N)*.62*mix(.20,1.,ao)+vec3(1.,.98,.95)*wrap*.74*sh)+base*bleed*.34;
+  vec3 key=fromKey(N);
+  vec3 c=base*(amb(N)*mix(.16,1.,ao)+key*sh)*1.16+base*bleed*.34;
   // 플라스틱 속에서 번지는 빛: 그늘 경계의 색을 진하게
-  c+=base*base*.16*(1.-ndl)*mix(.3,1.,ao);
-  vec3 r=reflect(V,N);float F=fres(max(dot(-V,N),0.),.045);vec3 seen=studio(r,.06);
-  // 옆 공이 표면에 비친다
-  float near=1e3;for(int i=0;i<uCount;i++){if(i==vI)continue;vec3 v=uBall[i].xyz-P;float k=dot(v,r);if(k<=0.||k>1.2)continue;float d2=dot(v,v)-k*k,rr=uBall[i].w*uBall[i].w;if(d2<rr&&k<near){near=k;vec3 h=normalize(r*(k-sqrt(rr-d2))-v);seen=uTint[i]*(amb(h)*.5+.5*max(dot(h,KEY),0.));}}
-  c+=seen*F*mix(.35,1.,ao);
+  c+=base*base*.16*(1.-min(key.g,1.))*mix(.3,1.,ao);
+  vec3 r=reflect(V,N);float F=fres(max(dot(-V,N),0.),.045);
+  c+=mirrored(P,r,vI,1.2,studio(r,.05))*F*mix(.35,1.,ao);
   o=vec4(film(c)*cov,cov);}`;
 
 const SOLID_VS = `${HEAD}
-layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in float aM;
-uniform mat4 uVP;out vec3 vP;out vec3 vN;flat out int vM;void main(){vP=aP;vN=aN;vM=int(aM+.5);gl_Position=uVP*vec4(aP,1.);}`;
+layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aU;layout(location=3) in float aM;
+uniform mat4 uVP;out vec3 vP;out vec3 vN;out vec2 vU;flat out int vM;void main(){vP=aP;vN=aN;vU=aU;vM=int(aM+.5);gl_Position=uVP*vec4(aP,1.);}`;
 
-// 재질: 0 흰 도장, 1 금속, 2 받침 윗면, 3 받침 옆면
+// 재질: 0 도장, 1 크롬, 2 검은 고무, 3 솔질한 금속, 4 여섯 자리가 뚫린 받침 윗면, 5 구멍 안쪽
 const SOLID_FS = `${HEAD}${STUDIO}${CROWD}
-in vec3 vP;in vec3 vN;flat in int vM;uniform float uTray;uniform vec3 uPaint;out vec4 o;
-void main(){vec3 N=normalize(vN),V=normalize(vP-uEye);vec3 base=uPaint;float ro=.16,f0=.05,metal=0.,ao=1.,hole=0.;
-  if(vM==1){base=vec3(.80,.81,.84);metal=1.;ro=.10;}
-  if(vM==0&&N.z>0.){ // 공이 나오는 구멍
-    vec2 q=(vP.xy-vec2(${CHUTE[0].toFixed(3)},${CHUTE[1].toFixed(3)}));q.y*=.88;float d=length(q)-.20;float w=fwidth(d);
-    float ring=smoothstep(w,-w,abs(d-.022)-.022);hole=smoothstep(w,-w,d);
-    if(ring>0.){vec2 g=normalize(q+1e-5);float s=clamp((d-.022)/.022,-1.,1.);vec3 T=normalize(vec3(g,0.)-N*dot(vec3(g,0.),N));N=normalize(mix(N,normalize(N*sqrt(1.-s*s*.9)+T*s),ring));base=mix(base,vec3(.80,.81,.84),ring);metal=ring;}
+in vec3 vP;in vec3 vN;in vec2 vU;flat in int vM;uniform sampler2D uLight;out vec4 o;
+const vec3 PAINT=${glsl(SHAPE.paint)},HOLE=${glsl(HOLE.at)},AXIS=${glsl(HOLE.axis)};
+void main(){
+  if(vM==0){vec3 h=vP-HOLE;if(dot(h,AXIS)>-.3&&length(cross(h,AXIS))<${HOLE.cut.toFixed(4)})discard;}
+  if(vM==4){float x=vP.x/${WELL.step.toFixed(4)}+2.5;x-=clamp(floor(x+.5),0.,5.);if(length(vec2(x*${WELL.step.toFixed(4)},vP.z-${PILL.z.toFixed(4)}))<${WELL.open.toFixed(4)})discard;}
+  vec3 N=normalize(vN),V=normalize(vP-uEye);if(dot(N,V)>0.)N=normalize(N-V*dot(N,V)*1.02);
+  bool tray=vP.y<-1.6&&vP.z>.95;
+  // 가는 모서리는 한 점 안에서 비침이 크게 바뀐다. 그만큼 흐리게 읽어야 점선처럼 깨지지 않는다
+  float bend=length(fwidth(vN));
+  // 블렌더가 계산한 빛: 그늘과 옆 부품에서 번진 색까지 들어 있다
+  vec3 lit=pow(texture(uLight,vU).rgb,vec3(2.2))*${LIGHT.max.toFixed(2)};float open=smoothstep(.02,.42,lit.g);
+  float a,sh;vec3 bleed;crowd(vP+N*.004,N,-1,a,sh,bleed);
+  lit*=mix(.3,1.,a)*mix(1.,sh,tray?.55:.15)*mix(1.,.86,uDark);open*=mix(.25,1.,a);
+  vec3 r=reflect(V,N);float c0=max(dot(-V,N),0.);vec3 c;
+  if(vM==1||vM==3){
+    float ro=min(.7,(vM==1?.045:.42)+bend*.75);vec3 seen=studio(r,ro);
+    // 크롬에는 바로 곁의 보라색 몸통도 비친다
+    vec3 h=vP-HOLE;float body=dot(h,h)<.1?smoothstep(.35,-.15,dot(r,AXIS)):tray?smoothstep(.30,-.1,r.y):smoothstep(.02,-.45,r.y)*step(-1.2,vP.y);
+    seen=mix(seen,PAINT*(amb(r)+.35)*1.3,body*.86);
+    if(vM==1&&bend<.38)seen=mix(mirrored(vP,r,-1,1.4,seen),seen,smoothstep(.10,.38,bend));
+    vec3 f0=vM==1?vec3(.90,.905,.92):vec3(.27,.275,.31);
+    c=seen*mix(f0,vec3(1.),pow(1.-c0,5.))*mix(.10,1.,open)+bleed*.10;
+  }else if(vM==5){
+    // 안으로 들어갈수록 어두워진다
+    c=(vec3(.17,.14,.40)*lit*2.6+studio(r,.35)*fres(c0,.05)*open)*mix(.10,1.,smoothstep(-.34,.0,dot(vP-HOLE,AXIS)));
+  }else if(vM==2){
+    c=vec3(.022,.022,.028)*lit+studio(r,.45)*fres(c0,.03)*open*.5;
+  }else{
+    // 자동차 도장처럼 색 위에 맑은 층을 한 겹 입힌 표면
+    vec3 seen=studio(r,min(.6,.055+bend*.75));if(tray)seen=mirrored(vP,r,-1,1.,seen);
+    c=PAINT*lit*1.12+PAINT*bleed*.4+PAINT*studio(r,.5)*.10*open+seen*fres(c0,.045)*open;
   }
-  if(vM==2){ // 여섯 칸의 오목한 자리
-    float R=${(TRAY_R * 0.8).toFixed(4)};for(int i=0;i<6;i++){vec2 c=vec2((float(i)-2.5)*.43,${TRAY_Z.toFixed(3)});float d=length(vP.xz-c);if(d<R){vec3 S=vec3(c.x,${TRAY_TOP.toFixed(3)}+R*.55,c.y);float Q=R*1.14;vec3 e=vP-S;float b=dot(e,V),k=-b+sqrt(max(0.,b*b-dot(e,e)+Q*Q));vec3 H=vP+V*k;N=normalize(S-H);ao*=mix(.42,.95,smoothstep(-R*.6,0.,H.y-vP.y))*mix(.75,1.,smoothstep(R,R*.86,d)+.0);}else{float l=smoothstep(R+.028,R,d);vec2 g=normalize(vP.xz-c);N=normalize(N-vec3(g.x,0.,g.y)*l*.55);}}
-  }
-  float a,sh;vec3 bleed;crowd(vP+N*.004,N,-1,a,sh,bleed);ao*=a;if(vM<2)sh=mix(1.,sh,.3);
-  // 유리구와 받침대가 서로 드리우는 그늘
-  if(vM==0)ao*=mix(.45,1.,smoothstep(-.94,-1.16,vP.y));
-  if(vM>=2)ao*=mix(.62,1.,smoothstep(.84,1.12,length(vP.xz)));
-  ao*=mix(.72,1.,smoothstep(${FLOOR.toFixed(2)},${(FLOOR + 0.16).toFixed(2)},vP.y));
-  float wrap=pow(max(dot(N,KEY)*.62+.38,0.),1.4);
-  vec3 c=base*(amb(N)*.66*mix(.15,1.,ao)+vec3(1.,.98,.95)*wrap*.70*sh)*(1.-metal)+base*bleed*.30*(1.-metal);
-  float F=mix(fres(max(dot(-V,N),0.),f0),.86,metal);vec3 r=reflect(V,N);
-  c+=studio(r,ro)*mix(vec3(1.),base,metal)*F*mix(.25,1.,ao);
-  c=mix(c,mix(vec3(.10,.10,.13),vec3(.012,.012,.02),smoothstep(-.16,.10,vP.y-(${CHUTE[1].toFixed(3)}))),hole);
   o=vec4(film(c),1.);}`;
 
 const GLASS_VS = `${HEAD}
@@ -166,120 +187,97 @@ in vec3 vW;uniform mat4 uVP;uniform float uBack;out vec4 o;const float R=1.045;
 void main(){vec3 V=normalize(vW-uEye);float b=dot(-uEye,V),miss=length(-uEye-V*b),e=fwidth(miss),cov=clamp((R-miss)/e+.5,0.,1.);if(cov<=0.)discard;
   float h=sqrt(max(0.,R*R-miss*miss));vec3 P=uEye+V*(b+(uBack>.5?h:-h)),N=normalize(P);if(P.y<-.87)discard;
   vec4 cp=uVP*vec4(P,1.);gl_FragDepth=cp.z/cp.w*.5+.5;
-  float g=miss/R,edge=smoothstep(.80,1.,g),rim=smoothstep(.955,.995,g);
+  float g=miss/R,edge=smoothstep(.84,1.,g),rim=smoothstep(.965,.995,g),low=mix(.3,1.,smoothstep(-.92,-.35,P.y));
   vec3 tint,shine;float a;
-  if(uBack>.5){shine=studio(reflect(V,-N),.10)*.010*mix(.6,1.,uDark);tint=mix(vec3(.74,.78,.90),vec3(.20,.22,.30),uDark);a=mix(.16,.22,uDark)+edge*.12;}
-  else{float F=fres(max(dot(-V,N),0.),.036);shine=studio(reflect(V,N),.02)*F*mix(.42,.34,uDark);
+  if(uBack>.5){shine=vec3(.004)*mix(.6,1.,uDark);tint=mix(vec3(.74,.78,.90),vec3(.20,.22,.30),uDark);a=mix(.16,.22,uDark)+edge*.12;}
+  else{float F=fres(max(dot(-V,N),0.),.04);
+    shine=studio(reflect(V,N),.01)*F*mix(.66,.64,uDark);
     // 두꺼운 가장자리는 배경이 휘어 비쳐 어둡고, 맨 끝은 밝은 선이 된다
-    tint=mix(vec3(.46,.51,.66),vec3(.30,.33,.44),uDark);a=edge*edge*mix(.42,.40,uDark);tint=mix(tint,mix(vec3(.62,.67,.80),vec3(.62,.66,.80),uDark),rim);a=mix(a,.62,rim*.8);}
+    tint=mix(vec3(.46,.51,.66),vec3(.30,.33,.44),uDark);a=edge*edge*mix(.36,.38,uDark)*low;tint=mix(tint,mix(vec3(.62,.67,.80),vec3(.62,.66,.80),uDark),rim);a=mix(a,.58,rim*.75);shine*=smoothstep(-.98,-.30,P.y);}
   vec3 add=pow(clamp(shine,0.,1.),vec3(1./1.7));vec3 c=tint*a+add*(1.-a*.4);a=clamp(a+max(add.r,max(add.g,add.b))*mix(.8,.35,uDark),0.,1.);c=min(c,vec3(a+add*uDark));
   o=vec4(c,a)*cov;}`;
 
 const SHADE_VS = `${HEAD}
-layout(location=0) in vec2 aQ;uniform mat4 uVP;uniform float uTray;out vec2 vX;
-void main(){vX=vec2(aQ.x*2.1,aQ.y*1.5+.45);gl_Position=uVP*vec4(vX.x,${FLOOR.toFixed(2)},vX.y,1.);}`;
+layout(location=0) in vec2 aQ;uniform mat4 uVP;out vec2 vX;out vec2 vG;const vec4 A=${glsl(GROUND.rect)};
+void main(){vX=aQ*.5+.5;vec2 p=mix(A.xy,A.zw,vX);vG=p;gl_Position=uVP*vec4(p.x,${GROUND.y.toFixed(2)},p.y,1.);}`;
 const SHADE_FS = `${HEAD}
-in vec2 vX;uniform float uTray;uniform float uDark;out vec4 o;
-float pill(vec2 p,vec2 h,float r){vec2 q=abs(p)-h;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
-void main(){float a=smoothstep(.55,-.12,length(vX*vec2(1.,1.12))-.88)*.62;
-  if(uTray>.5)a=max(a,smoothstep(.17,-.08,pill(vX-vec2(0.,${TRAY_Z.toFixed(2)}),vec2(1.08,.02),.25))*.62);
-  o=vec4(0.,0.,0.,a*a*mix(.62,1.25,uDark));}`;
+in vec2 vX;in vec2 vG;uniform float uTray;uniform float uDark;uniform sampler2D uFloor;out vec4 o;
+void main(){vec2 t=texture(uFloor,vX).rg;
+  // 캔버스 끝에서 그늘이 잘려 보이지 않게 미리 사라진다
+  float e=smoothstep(mix(1.36,1.64,uTray),mix(.55,1.05,uTray),abs(vG.x))*smoothstep(-1.75,-.1,vG.y)*smoothstep(mix(1.30,1.92,uTray),mix(.70,1.50,uTray),vG.y);
+  float a=max(0.,(uTray>.5?t.g:t.r)-.03)*e;
+  o=vec4(vec3(0.),min(a*mix(.78,.9,uDark),.9));}`;
 
 /* ── 입체 ───────────────────────────────────────────────── */
 
 interface Mesh {
+  /** 자리 3, 법선 3, 빛 그림 자리 2, 재질 1 */
   data: number[];
   index: number[];
 }
+const STRIDE = 9;
 
-/** 세로 단면을 축 둘레로 돌려 만든 입체. 점: [반지름, 높이] */
-function lathe(mesh: Mesh, points: [number, number][], material: number, seg = 96): void {
-  // 단면을 부드럽게 잇는다 (Catmull-Rom)
-  const at = (i: number) => points[Math.min(points.length - 1, Math.max(0, i))];
-  const line: [number, number][] = [];
-  for (let i = 0; i < points.length - 1; i += 1) {
-    for (let k = 0; k < 8; k += 1) {
-      const t = k / 8;
-      const mix = (c: 0 | 1) => {
-        const [a, b, d, e] = [at(i - 1)[c], at(i)[c], at(i + 1)[c], at(i + 2)[c]];
-        return 0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t * t * t);
-      };
-      line.push([Math.max(0, mix(0)), mix(1)]);
+/** 가로 cols, 세로 rows 로 늘어놓은 점을 면으로 잇는다 */
+function weave(mesh: Mesh, first: number, rows: number, cols: number): void {
+  for (let i = 0; i < rows - 1; i += 1) {
+    for (let k = 0; k < cols - 1; k += 1) {
+      const a = first + i * cols + k;
+      mesh.index.push(a, a + cols, a + 1, a + 1, a + cols, a + cols + 1);
     }
   }
-  line.push(points[points.length - 1]);
-  const first = mesh.data.length / 7;
-  line.forEach(([r, y], i) => {
-    const a = line[Math.max(0, i - 1)];
-    const b = line[Math.min(line.length - 1, i + 1)];
-    // 위에서 아래로 훑으므로 바깥쪽은 (−dy, dr)
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    const nr = -(b[1] - a[1]) / l;
-    const ny = (b[0] - a[0]) / l;
-    for (let s = 0; s <= seg; s += 1) {
-      const t = (s / seg) * Math.PI * 2;
-      mesh.data.push(Math.sin(t) * r, y, Math.cos(t) * r, Math.sin(t) * nr, ny, Math.cos(t) * nr, material);
-    }
-  });
-  for (let i = 0; i < line.length - 1; i += 1) {
-    for (let s = 0; s < seg; s += 1) {
-      const a = first + i * (seg + 1) + s;
-      const b = a + seg + 1;
-      mesh.index.push(a, b, a + 1, a + 1, b, b + 1);
+}
+
+/** 단면을 축 둘레로 돌린다. 이음매는 뒤쪽에 온다. */
+function lathe(mesh: Mesh, part: DrumShape['parts'][number]): void {
+  const { rows, seg, at, axis, u, mat } = part;
+  const first = mesh.data.length / STRIDE;
+  // 오른쪽은 늘 x 축, 앞쪽은 x × 축
+  const front: Vec3 = [0, -axis[2], axis[1]];
+  for (const [r, y, nr, ny, v] of rows) {
+    for (let k = 0; k <= seg; k += 1) {
+      const t = ((k / seg) * 2 - 1) * Math.PI;
+      const [s, c] = [Math.sin(t), Math.cos(t)];
+      for (let i = 0; i < 3; i += 1) mesh.data.push(at[i] + axis[i] * y + ((i === 0 ? s : 0) + front[i] * c) * r);
+      for (let i = 0; i < 3; i += 1) mesh.data.push(axis[i] * ny + ((i === 0 ? s : 0) + front[i] * c) * nr);
+      mesh.data.push(u[0] + ((u[1] - u[0]) * k) / seg, v, mat);
     }
   }
+  weave(mesh, first, rows.length, seg + 1);
 }
 
 /** 양 끝이 둥근 받침 */
 function pill(mesh: Mesh): void {
-  const half = 2.5 * 0.43;
-  const rad = 0.27;
-  const seg = 40;
-  const outline: [number, number, number, number][] = [];
+  const { half, seg, z, y: top, rows, sideU, u, top: box, foot } = SHAPE.pill;
+  const outline: Vec3[] = [];
   for (const side of [1, -1]) {
     for (let i = 0; i <= seg; i += 1) {
       const a = (i / seg) * Math.PI;
-      const nx = Math.sin(a) * side;
-      const nz = Math.cos(a) * side;
-      outline.push([half * side, 0, nx, nz]);
+      outline.push([half * side, Math.sin(a) * side, Math.cos(a) * side]);
     }
   }
-  const n = outline.length;
-  const bevel = 0.05;
-  const rows: [number, number, number, number][] = []; // 안으로 들어온 만큼, 높이, 법선(바깥, 위)
-  for (let i = 0; i <= 8; i += 1) {
-    const a = (i / 8) * (Math.PI / 2);
-    rows.push([bevel * (1 - Math.sin(a)), TRAY_TOP - bevel * (1 - Math.cos(a)), Math.sin(a), Math.cos(a)]);
+  const loop = [...outline, outline[0]];
+  let first = mesh.data.length / STRIDE;
+  for (const [r, y, out, up, v] of rows) {
+    loop.forEach(([ox, nx, nz], i) => mesh.data.push(ox + nx * r, y, z + nz * r, nx * out, up, nz * out, sideU[0] + (sideU[1] - sideU[0]) * u[i], v, 0));
   }
-  rows.push([0, FLOOR + 0.02, 1, 0], [0.02, FLOOR, 0.7, -0.7]);
-  const first = mesh.data.length / 7;
-  for (const [inset, y, out, up] of rows) {
-    for (const [ox, , nx, nz] of outline) {
-      mesh.data.push(ox + nx * (rad - inset), y, TRAY_Z + nz * (rad - inset), nx * out, up, nz * out, 3);
-    }
-  }
-  for (let r = 0; r < rows.length - 1; r += 1) {
-    for (let i = 0; i < n; i += 1) {
-      const a = first + r * n + i;
-      const a2 = first + r * n + ((i + 1) % n);
-      mesh.index.push(a, a + n, a2, a2, a + n, a2 + n);
-    }
-  }
-  const top = mesh.data.length / 7;
-  mesh.data.push(0, TRAY_TOP, TRAY_Z, 0, 1, 0, 2);
-  for (const [ox, , nx, nz] of outline) mesh.data.push(ox + nx * (rad - bevel), TRAY_TOP, TRAY_Z + nz * (rad - bevel), 0, 1, 0, 2);
-  for (let i = 0; i < n; i += 1) mesh.index.push(top, top + 1 + i, top + 1 + ((i + 1) % n));
+  weave(mesh, first, rows.length, loop.length);
+
+  first = mesh.data.length / STRIDE;
+  for (const y of [foot[1], foot[2]]) for (const [ox, nx, nz] of loop) mesh.data.push(ox + nx * foot[0], y, z + nz * foot[0], nx, 0, nz, box[0], box[1], 2);
+  weave(mesh, first, 2, loop.length);
+
+  first = mesh.data.length / STRIDE;
+  const r = rows[0][0];
+  const flat = (x: number, d: number) =>
+    mesh.data.push(x, top, z + d, 0, 1, 0, box[0] + (box[2] - box[0]) * (x / (2 * (half + SHAPE.pill.rad)) + 0.5), box[1] + (box[3] - box[1]) * (d / (2 * SHAPE.pill.rad) + 0.5), 4);
+  flat(0, 0);
+  for (const [ox, nx, nz] of loop) flat(ox + nx * r, nz * r);
+  for (let i = 1; i < loop.length; i += 1) mesh.index.push(first, first + i, first + i + 1);
 }
 
 function machineMesh(tray: boolean): Mesh {
   const mesh: Mesh = { data: [], index: [] };
-  // 뚜껑 손잡이와 뚜껑
-  lathe(mesh, [[0, 1.215], [0.05, 1.208], [0.085, 1.175], [0.075, 1.135], [0.06, 1.115]], 1, 48);
-  lathe(mesh, [[0.02, 1.125], [0.14, 1.115], [0.25, 1.085], [0.325, 1.035], [0.335, 1.005], [0.31, 0.99]], 0, 64);
-  // 유리를 받치는 금속 테
-  lathe(mesh, [[0.5, -0.875], [0.585, -0.852], [0.65, -0.872], [0.668, -0.915], [0.65, -0.955], [0.6, -0.972]], 1);
-  // 몸통
-  lathe(mesh, [[0.6, -0.965], [0.645, -0.985], [0.67, -1.04], [0.69, -1.16], [0.725, -1.32], [0.775, -1.48], [0.84, -1.6], [0.87, -1.66], [0.872, -1.7], [0.85, -1.735], [0.8, -1.74]], 0);
+  for (const part of SHAPE.parts) if (tray || !part.tray) lathe(mesh, part);
   if (tray) pill(mesh);
   return mesh;
 }
@@ -355,11 +353,33 @@ function numberSheet(): HTMLCanvasElement {
   return canvas;
 }
 
+/* ── 블렌더가 만든 그림 ─────────────────────────────────── */
+
+const pictures = new Map<string, Promise<HTMLImageElement | null>>();
+/** 한 번 받은 그림은 다시 쓴다. 못 받으면 null: 그늘과 비침만 단순해지고 추첨기는 그대로 돈다. */
+function picture(url: string): Promise<HTMLImageElement | null> {
+  let job = pictures.get(url);
+  if (!job) {
+    const img = new Image();
+    img.src = url;
+    job = img.decode().then(
+      () => img,
+      () => {
+        pictures.delete(url);
+        return null;
+      },
+    );
+    pictures.set(url, job);
+  }
+  return job;
+}
+
 /* ── 장면 ───────────────────────────────────────────────── */
 
 const linear = (hex: string): Vec3 => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2) as Vec3;
 
-export function createDrumScene(canvas: HTMLCanvasElement, view: SceneView): DrumScene | null {
+/** 그림을 다 받으면 onReady 를 부른다. 그 전에는 아무것도 그리지 않는다. */
+export function createDrumScene(canvas: HTMLCanvasElement, view: SceneView, onReady?: () => void): DrumScene | null {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
   if (!gl || gl.isContextLost()) return null;
 
@@ -425,9 +445,9 @@ export function createDrumScene(canvas: HTMLCanvasElement, view: SceneView): Dru
   const solid = machineMesh(view === 'main');
   const solidA = vertexArray();
   buffer(gl.ARRAY_BUFFER, new Float32Array(solid.data), gl.STATIC_DRAW);
-  [[0, 3, 0], [1, 3, 12], [2, 1, 24]].forEach(([at, size, offset]) => {
+  [[0, 3, 0], [1, 3, 12], [2, 2, 24], [3, 1, 32]].forEach(([at, size, offset]) => {
     gl.enableVertexAttribArray(at);
-    gl.vertexAttribPointer(at, size, gl.FLOAT, false, 28, offset);
+    gl.vertexAttribPointer(at, size, gl.FLOAT, false, STRIDE * 4, offset);
   });
   buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(solid.index), gl.STATIC_DRAW);
   gl.bindVertexArray(null);
@@ -438,6 +458,7 @@ export function createDrumScene(canvas: HTMLCanvasElement, view: SceneView): Dru
   let gone = false;
   const upload = () => {
     if (gone || gl.isContextLost()) return;
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, sheet);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, numberSheet());
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -454,12 +475,58 @@ export function createDrumScene(canvas: HTMLCanvasElement, view: SceneView): Dru
     if (last) draw(last);
   }).catch(() => undefined);
 
+  /** 그림 하나를 올린다. boxes 는 [왼쪽, 위, 너비, 높이] 이고 여럿이면 흐린 단계들이다. */
+  const load = async (url: string, plain: number, boxes: readonly (readonly number[])[] | null) => {
+    const tex = gl.createTexture();
+    trash.push(() => gl.deleteTexture(tex));
+    const img = await picture(url);
+    if (gone || gl.isContextLost()) return tex;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (!img) {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([plain, plain, plain, 255]));
+      return tex;
+    }
+    if (!boxes) {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      return tex;
+    }
+    const cell = document.createElement('canvas');
+    const g = cell.getContext('2d');
+    boxes.forEach(([x, y, w, h], level) => {
+      cell.width = w;
+      cell.height = h;
+      g?.drawImage(img, x, y, w, h, 0, 0, w, h);
+      gl.texImage2D(gl.TEXTURE_2D, level, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cell);
+    });
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, boxes.length - 1);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    return tex;
+  };
+  let y = 0;
+  const steps = SHAPE.studio.levels.map(([w, h]) => {
+    y += h;
+    return [0, y - h, w, h];
+  });
+  let maps: (WebGLTexture | null)[] | null = null;
+  void Promise.all([load(lightUrl, 130, null), load(studioUrl, 110, steps), load(floorUrl, 0, null)]).then((all) => {
+    if (gone || gl.isContextLost()) return;
+    maps = all;
+    if (last) draw(last);
+    onReady?.();
+  });
+
   const spots = new Float32Array(MAX_BALLS * 4);
   const tints = new Float32Array(MAX_BALLS * 3);
 
   function draw(frame: SceneFrame): void {
     if (!gl || gone || gl.isContextLost()) return;
     last = frame;
+    if (!maps) return;
     const cam = camera(view, frame.yaw);
     const dark = frame.dark ? 1 : 0;
     // 뒤에서 앞으로 그려야 매끈한 테두리가 뒤 공 위에 자연스럽게 섞인다
@@ -481,6 +548,10 @@ export function createDrumScene(canvas: HTMLCanvasElement, view: SceneView): Dru
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.enable(gl.DEPTH_TEST);
+    [sheet, ...maps].forEach((tex, i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+    });
 
     const use = (p: ReturnType<typeof program>) => {
       gl.useProgram(p.p);
@@ -491,6 +562,7 @@ export function createDrumScene(canvas: HTMLCanvasElement, view: SceneView): Dru
       gl.uniform4fv(p.at('uBall[0]'), spots);
       gl.uniform3fv(p.at('uTint[0]'), tints);
       gl.uniform1i(p.at('uCount'), order.length);
+      ['uNum', 'uLight', 'uStudio', 'uFloor'].forEach((name, i) => gl.uniform1i(p.at(name), i));
     };
 
     gl.depthMask(false);
@@ -503,14 +575,12 @@ export function createDrumScene(canvas: HTMLCanvasElement, view: SceneView): Dru
 
     gl.depthMask(true);
     use(solidP);
-    gl.uniform3fv(solidP.at('uPaint'), PAINT);
     gl.bindVertexArray(solidA);
+    gl.enable(gl.CULL_FACE);
     gl.drawElements(gl.TRIANGLES, solid.index.length, gl.UNSIGNED_INT, 0);
+    gl.disable(gl.CULL_FACE);
 
     use(ballP);
-    gl.uniform1i(ballP.at('uNum'), 0);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, sheet);
     gl.bindVertexArray(ballA);
     gl.bindBuffer(gl.ARRAY_BUFFER, instB);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst);
