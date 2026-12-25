@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>gnuinu: 찾는 페이지가 없습니다</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b2342">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<!-- 원본은 gnuinu.github.io 저장소의 404.html 입니다. 그림도 그쪽 것을 쓰므로 모든 경로를 / 부터 적습니다 -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:#1b2342;color:#fff;font:500 1.0625rem/1.5 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+img{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:28% 50%}
+main{position:fixed;left:max(24px,env(safe-area-inset-left));right:max(24px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:24px}
+h1{margin:0;font-size:clamp(2rem,4.6vw,3.75rem);line-height:1.15;font-weight:700;letter-spacing:-.035em}
+p{margin:10px 0 0;font-weight:600}
+h1,p{text-shadow:0 0 14px rgb(8 14 34/.7),0 1px 3px rgb(8 14 34/.75)}
+nav{display:flex;gap:8px}
+a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:24px;background:rgb(12 18 36/.72);color:#fff;font-weight:600;text-decoration:none;white-space:nowrap}
+a:hover{background:rgb(12 18 36/.9)}
+a:first-child{background:#fff;color:#141722}
+a:first-child:hover{background:#e9edf6}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:560px){main{left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));display:grid;gap:22px;justify-content:stretch}a{flex:1;padding:0 8px}}
+</style>
+</head>
+<body>
+<picture><source media="(max-aspect-ratio:4/5)" srcset="/sea/404-p.webp"><img src="/sea/404-w.webp" alt=""></picture>
+<main>
+  <div>
+    <h1>찾는 페이지가 없습니다</h1>
+    <p>주소가 바뀌었거나 잘못 적혔을 수 있습니다.</p>
+  </div>
+  <nav aria-label="다른 곳으로"><a href="/home/">홈으로 가기</a><a href="/sea/?time=night&amp;sky=clear#9">이 바다 열기</a></nav>
+</main>
+<script>
+// 배경화면에서 고른 언어를 따르고, 고른 적이 없으면 브라우저의 언어를 봅니다
+(() => {
+  let v = null; try { v = localStorage.getItem('gnuinu:lang'); } catch {}
+  if (v ? v !== 'en' : /^ko/i.test(navigator.language)) return;
+  document.documentElement.lang = 'en'; document.title = 'gnuinu: Page not found';
+  const set = (s, t) => { document.querySelector(s).textContent = t; };
+  set('h1', 'This page isn\u2019t here'); set('p', 'The address may have changed or been mistyped.'); set('a:first-child', 'Go to home'); set('a:last-child', 'Open this sea'); document.querySelector('nav').setAttribute('aria-label', 'Go somewhere else');
+})();
+</script>
+</body>
+</html>
